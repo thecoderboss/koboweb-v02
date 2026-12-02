@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Minimalist Dashboard</title>
+<style>
+  body { font-family: monospace; background: #fff; color: #000; margin: 10px; }
+  .box { border: 2px solid #000; padding: 10px; margin-bottom: 10px; }
+  .clock { font-size: 28px; font-weight: bold; letter-spacing: 2px; text-align: center; padding: 8px 0; border-bottom: 2px dashed #000; }
+  .date { text-align: center; font-size: 13px; margin-top: 6px; }
+  .btn { font-family: monospace; font-size: 13px; font-weight: bold; background: #fff; color: #000; border: 2px solid #000; padding: 7px 10px; margin: 3px; }
+  .btn-dark { font-family: monospace; font-size: 13px; font-weight: bold; background: #000; color: #fff; border: 2px solid #000; padding: 7px 10px; margin: 3px; }
+  textarea { width: 96%; height: 95px; font-family: monospace; font-size: 13px; border: 2px solid #000; padding: 6px; margin-top: 6px; }
+</style>
+</head>
+<body>
+<div class="box">
+  <strong>[UTIL SYS: MINIMALIST DASHBOARD]</strong> | <a href="index.html" style="color:#000;">&lt; Back to Koboweb - v02</a>
+</div>
+
+<div class="box">
+  <div class="clock" id="clock-disp">--:--</div>
+  <div class="date" id="date-disp">Loading date...</div>
+  <div style="text-align:center; margin-top:6px;">
+    <button class="btn" onclick="updateClock()">REFRESH CLOCK</button>
+  </div>
+</div>
+
+<div class="box">
+  <strong>READING SESSION TIMER:</strong> <span id="timer-disp" style="font-size:16px; font-weight:bold;">25:00</span><br>
+  <div style="margin-top:6px;">
+    <button class="btn-dark" onclick="startTimer(25)">25m Read</button>
+    <button class="btn" onclick="startTimer(10)">10m Break</button>
+    <button class="btn" onclick="stopTimer()">Pause</button>
+    <button class="btn" onclick="resetTimer()">Reset</button>
+  </div>
+</div>
+
+<div class="box">
+  <strong>E-INK SCRATCHPAD (Auto-Saved on Kobo):</strong>
+  <textarea id="kobo-notes" placeholder="Type book notes, page numbers, or reminders here..." onkeyup="saveNotes()"></textarea>
+  <div><button class="btn" onclick="clearNotes()">Clear Notes</button></div>
+</div>
+
+<div class="box">
+  <strong>QUICK LAUNCH:</strong><br>
+  <a href="ebookhub.html"><button class="btn">eBook Core</button></a>
+  <a href="uno.html"><button class="btn">Kobo-Uno</button></a>
+  <a href="volt.html"><button class="btn">Volt-Roulette</button></a>
+  <a href="https://themiddleschoolproject.pages.dev/chat-lite"><button class="btn">Kobo Chat</button></a>
+</div>
+
+<script>
+var DAYS = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+var MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+var secsLeft = 1500, tInt = null;
+
+function pad(n) { return n < 10 ? "0" + n : "" + n; }
+
+function updateClock() {
+  var d = new Date();
+  var h = d.getHours(), ampm = h >= 12 ? "PM" : "AM";
+  h = h % 12; if (h === 0) h = 12;
+  document.getElementById("clock-disp").innerHTML = h + ":" + pad(d.getMinutes()) + " " + ampm;
+  document.getElementById("date-disp").innerHTML = DAYS[d.getDay()] + ", " + MONTHS[d.getMonth()] + " " + d.getDate() + ", " + d.getFullYear();
+}
+
+function drawTimer() {
+  var m = Math.floor(secsLeft / 60), s = secsLeft % 60;
+  document.getElementById("timer-disp").innerHTML = pad(m) + ":" + pad(s);
+}
+
+function startTimer(mins) {
+  stopTimer();
+  if (mins) secsLeft = mins * 60;
+  drawTimer();
+  tInt = setInterval(function() {
+    if (secsLeft > 0) { secsLeft--; drawTimer(); }
+    else { stopTimer(); document.getElementById("timer-disp").innerHTML = "DONE!"; }
+  }, 1000);
+}
+
+function stopTimer() { if (tInt) { clearInterval(tInt); tInt = null; } }
+function resetTimer() { stopTimer(); secsLeft = 1500; drawTimer(); }
+
+function saveNotes() { try { localStorage.setItem("koboweb_notes", document.getElementById("kobo-notes").value); } catch (e) {} }
+function clearNotes() { document.getElementById("kobo-notes").value = ""; saveNotes(); }
+
+try { document.getElementById("kobo-notes").value = localStorage.getItem("koboweb_notes") || ""; } catch (e) {}
+updateClock();
+</script>
+</body>
+</html>
