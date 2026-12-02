@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KOBO UNO // E-Ink Edition</title>
+<style>
+  body { font-family: monospace; background: #fff; color: #000; margin: 10px; }
+  .box { border: 2px solid #000; padding: 8px; margin-bottom: 8px; }
+  .top-card { border: 3px solid #000; padding: 10px; font-size: 18px; font-weight: bold; text-align: center; background: #eee; margin: 6px 0; }
+  .card-btn { font-family: monospace; font-size: 13px; font-weight: bold; background: #fff; color: #000; border: 2px solid #000; padding: 8px 6px; margin: 3px; }
+  .card-btn:active { background: #000; color: #fff; }
+  .act-btn { font-family: monospace; font-size: 13px; font-weight: bold; background: #000; color: #fff; border: 2px solid #000; padding: 8px 10px; margin: 3px; }
+</style>
+</head>
+<body>
+<div class="box">
+  <strong>[CARTRIDGE: KOBO-UNO]</strong> | <a href="index.html" style="color:#000;">&lt; Back to Koboweb</a>
+</div>
+<div class="box" id="bots-hud">Loading table...</div>
+<div class="box">
+  <div><strong>TOP DISCARD:</strong></div>
+  <div class="top-card" id="discard-view">[ -- ]</div>
+  <div id="turn-log" style="border-top:1px dashed #000; padding-top:5px; font-size:12px;">Your move!</div>
+</div>
+<div class="box" id="wild-picker" style="display:none; background:#eee;">
+  <strong>CHOOSE WILD SUIT:</strong><br>
+  <button class="act-btn" onclick="pickWild('♠')">[♠ SPADE]</button>
+  <button class="act-btn" onclick="pickWild('♥')">[♥ HEART]</button>
+  <button class="act-btn" onclick="pickWild('♦')">[♦ DIAM]</button>
+  <button class="act-btn" onclick="pickWild('♣')">[♣ CLUB]</button>
+</div>
+<div class="box">
+  <strong>YOUR HAND (<span id="hand-cnt">0</span>):</strong>
+  <div id="player-hand" style="margin-top:6px;"></div>
+  <div style="margin-top:8px; border-top:1px solid #000; padding-top:6px;">
+    <button class="act-btn" onclick="playerDraw()">+ DRAW CARD</button>
+    <button class="card-btn" onclick="startUno()">NEW MATCH</button>
+  </div>
+</div>
+
+<script>
+var SUITS = ["♠", "♥", "♦", "♣"];
+var VALS = ["0","1","2","3","4","5","6","7","8","9","SKIP","REV","+2"];
+var BOTS = ["idkGPT", "celiaseesallGPT", "shadowGPT"];
+var deck = [], hands = [], topCard = null, turn = 0, dir = 1, pendingWild = null, gameOver = false;
+
+function buildDeck() {
+  var d = [];
+  for (var s = 0; s < SUITS.length; s++) {
+    for (var v = 0; v < VALS.length; v++) {
+      d.push({ s: SUITS[s], v: VALS[v] });
+      if (VALS[v] !== "0") d.push({ s: SUITS[s], v: VALS[v] });
+    }
+  }
+  for (var w = 0; w < 4; w++) { d.push({ s: "★", v: "WILD" }); d.push({ s: "★", v: "WILD+4" }); }
+  for (var i = d.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = d[i]; d[i] = d[j]; d[j] = t; }
+  return d;
+}
+
+function drawOne() { if (deck.length === 0) deck = buildDeck(); return deck.pop(); }
+function canPlay(c) { return c.s === "★" || c.s === topCard.s || c.v === topCard.v; }
+function fmtCard(c) { return "[" + c.s + " " + c.v + "]"; }
+
+function startUno() {
+  deck = buildDeck(); hands = [[], [], [], []]; turn = 0; dir = 1; pendingWild = null; gameOver = false;
+  for (var p = 0; p < 4; p++) { for (var k = 0; k < 7; k++) hands[p].push(drawOne()); }
+  do { topCard = drawOne(); } while (topCard.s === "★" || topCard.v === "+2");
+  setLog("Match started! Match suit [" + topCard.s + "] or value [" + topCard.v + "].");
+  renderUno();
+}
+
+function setLog(msg) { document.getElementById("turn-log").innerHTML = msg; }
+function nextIdx(cur, step) { return (cur + (dir * (step || 1)) + 40) % 4; }
+
+function applyEffect(who, card, chosenSuit) {
+  var name = who === 0 ? "YOU" : BOTS[who - 1];
+  topCard = { s: chosenSuit || card.s, v: card.v };
+  if (hands[who].length === 0) { gameOver = true; setLog("<strong>WINNER: " + name + " emptied their hand!</strong>"); renderUno(); return; }
+  var msg = name + " played " + fmtCard(topCard) + (hands[who].length === 1 ? " — <strong>UNO!!</strong>" : ".");
+  var skipStep = 1;
+  if (card.v === "REV") { dir *= -1; msg += " Direction reversed!"; }
+  else if (card.v === "SKIP") { skipStep = 2; msg += " Next player skipped!"; }
+  else if (card.v === "+2") { var nxt = nextIdx(who, 1); hands[nxt].push(drawOne()); hands[nxt].push(drawOne()); skipStep = 2; msg += " Next player draws +2 & skipped!"; }
+  else if (card.v === "WILD+4") { var nxt4 = nextIdx(who, 1); for (var i = 0; i < 4; i++) hands[nxt4].push(drawOne()); skipStep = 2; msg += " Next player draws +4 & skipped!"; }
+  setLog(msg);
+  turn = nextIdx(who, skipStep);
+  renderUno();
+  if (!gameOver && turn !== 0) setTimeout(botTurn, 500);
+}
+
+function playCard(idx) {
+  if (gameOver || turn !== 0 || pendingWild) return;
+  var c = hands[0][idx];
+  if (!canPlay(c)) { setLog("Can't play " + fmtCard(c) + "! Match " + topCard.s + " or " + topCard.v + "."); return; }
+  hands[0].splice(idx, 1);
+  if (c.s === "★") { pendingWild = c; document.getElementById("wild-picker").style.display = "block"; renderUno(); return; }
+  applyEffect(0, c, c.s);
+}
+
+function pickWild(suit) {
+  if (!pendingWild) return;
+  var c = pendingWild; pendingWild = null;
+  document.getElementById("wild-picker").style.display = "none";
+  applyEffect(0, c, suit);
+}
+
+function playerDraw() {
+  if (gameOver || turn !== 0 || pendingWild) return;
+  var c = drawOne(); hands[0].push(c);
+  setLog("You drew " + fmtCard(c) + ". Turn passed.");
+  turn = nextIdx(0, 1); renderUno();
+  if (!gameOver && turn !== 0) setTimeout(botTurn, 500);
+}
+
+function botTurn() {
+  if (gameOver || turn === 0) return;
+  var bIdx = turn, h = hands[bIdx], pick = -1;
+  for (var i = 0; i < h.length; i++) { if (canPlay(h[i])) { pick = i; break; } }
+  if (pick !== -1) {
+    var c = h.splice(pick, 1)[0];
+    var suit = c.s === "★" ? SUITS[Math.floor(Math.random() * 4)] : c.s;
+    applyEffect(bIdx, c, suit);
+  } else {
+    h.push(drawOne());
+    setLog(BOTS[bIdx - 1] + " had no match and drew 1 card.");
+    turn = nextIdx(bIdx, 1); renderUno();
+    if (!gameOver && turn !== 0) setTimeout(botTurn, 500);
+  }
+}
+
+function renderUno() {
+  document.getElementById("bots-hud").innerHTML =
+    "<strong>BOTS:</strong> idkGPT (" + hands[1].length + ") | celiaseesallGPT (" + hands[2].length + ") | shadowGPT (" + hands[3].length + ")<br>" +
+    "<strong>TURN:</strong> " + (gameOver ? "GAME OVER" : (turn === 0 ? "YOUR TURN" : BOTS[turn - 1] + " thinking..."));
+  document.getElementById("discard-view").innerHTML = fmtCard(topCard);
+  document.getElementById("hand-cnt").innerHTML = hands[0].length;
+  var box = document.getElementById("player-hand"); box.innerHTML = "";
+  for (var i = 0; i < hands[0].length; i++) {
+    (function(idx) {
+      var btn = document.createElement("button");
+      btn.className = "card-btn";
+      btn.innerHTML = fmtCard(hands[0][idx]);
+      if (canPlay(hands[0][idx]) && turn === 0) btn.style.borderWidth = "3px";
+      btn.onclick = function() { playCard(idx); };
+      box.appendChild(btn);
+    })(i);
+  }
+}
+startUno();
+</script>
+</body>
+</html>
