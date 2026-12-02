@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VOLT ROULETTE // E-Ink Edition</title>
+<style>
+  body { font-family: monospace; background: #fff; color: #000; margin: 10px; }
+  .box { border: 2px solid #000; padding: 8px; margin-bottom: 8px; }
+  .hp-row { font-size: 15px; font-weight: bold; margin: 4px 0; }
+  .btn { font-family: monospace; font-size: 13px; font-weight: bold; background: #fff; color: #000; border: 2px solid #000; padding: 8px 10px; margin: 3px; }
+  .btn-dark { font-family: monospace; font-size: 13px; font-weight: bold; background: #000; color: #fff; border: 2px solid #000; padding: 8px 10px; margin: 3px; }
+</style>
+</head>
+<body>
+<div class="box">
+  <strong>[CARTRIDGE: VOLT-ROULETTE]</strong> | <a href="index.html" style="color:#000;">&lt; Back to Koboweb</a>
+</div>
+
+<div class="box">
+  <div class="hp-row">celiaseesallGPT: <span id="ai-hp"></span></div>
+  <div class="hp-row">YOU (PILOT): &nbsp;&nbsp;&nbsp;&nbsp;<span id="me-hp"></span></div>
+  <div style="border-top:1px dashed #000; margin-top:6px; padding-top:5px;">
+    <strong>CHAMBER:</strong> <span id="chamber-info">--</span>
+  </div>
+</div>
+
+<div class="box" id="log-box" style="background:#eee; font-size:12px;">
+  * Table ready. Tap FIRE or use a Gadget!
+</div>
+
+<div class="box">
+  <strong>FIRING CONTROLS:</strong><br>
+  <button class="btn-dark" onclick="fireAt('ai')">FIRE AT celiaseesallGPT</button>
+  <button class="btn" onclick="fireAt('me')">FIRE AT SELF (Blank = Bonus Turn!)</button>
+</div>
+
+<div class="box">
+  <strong>YOUR GADGETS (Tap to Use):</strong>
+  <div id="items-box" style="margin-top:5px;"></div>
+  <div style="margin-top:8px; border-top:1px solid #000; padding-top:6px;">
+    <button class="btn" onclick="initVolt()">NEW MATCH</button>
+  </div>
+</div>
+
+<script>
+var meHp = 4, aiHp = 4, mag = [], items = [], dmgMult = 1, turn = "me", over = false;
+var ITEM_POOL = ["SCANNER", "OVERCHARGE (x2)", "EJECT", "MED-PACK (+1 HP)"];
+
+function hearts(n) {
+  var s = ""; for (var i = 0; i < 4; i++) s += (i < n ? "[⚡]" : "[ ]"); return s;
+}
+
+function logMsg(t) { document.getElementById("log-box").innerHTML = t; }
+
+function loadMag() {
+  var total = Math.floor(Math.random() * 4) + 3; // 3 to 6 shells
+  var live = Math.max(1, Math.min(total - 1, Math.round(total / 2)));
+  var blank = total - live;
+  mag = [];
+  for (var i = 0; i < live; i++) mag.push(1);
+  for (var j = 0; j < blank; j++) mag.push(0);
+  for (var k = mag.length - 1; k > 0; k--) {
+    var r = Math.floor(Math.random() * (k + 1));
+    var tmp = mag[k]; mag[k] = mag[r]; mag[r] = tmp;
+  }
+  while (items.length < 4) {
+    items.push(ITEM_POOL[Math.floor(Math.random() * ITEM_POOL.length)]);
+  }
+  return "<strong>RELOADED:</strong> " + live + " LIVE [!] | " + blank + " BLANK [o] (+Gadgets dealt!)";
+}
+
+function initVolt() {
+  meHp = 4; aiHp = 4; items = []; dmgMult = 1; turn = "me"; over = false;
+  var info = loadMag();
+  logMsg(info + "<br>* Your move first.");
+  drawVolt();
+}
+
+function drawVolt() {
+  document.getElementById("ai-hp").innerHTML = hearts(aiHp);
+  document.getElementById("me-hp").innerHTML = hearts(meHp);
+  var liveLeft = 0, blankLeft = 0;
+  for (var i = 0; i < mag.length; i++) { if (mag[i] === 1) liveLeft++; else blankLeft++; }
+  document.getElementById("chamber-info").innerHTML =
+    mag.length + " shells left (" + liveLeft + " LIVE, " + blankLeft + " BLANK) | DMG: x" + dmgMult;
+
+  var box = document.getElementById("items-box"); box.innerHTML = "";
+  if (items.length === 0) { box.innerHTML = "<i>No gadgets left until reload.</i>"; return; }
+  for (var j = 0; j < items.length; j++) {
+    (function(idx) {
+      var b = document.createElement("button");
+      b.className = "btn";
+      b.innerHTML = "[" + items[idx] + "]";
+      b.onclick = function() { useGadget(idx); };
+      box.appendChild(b);
+    })(j);
+  }
+}
+
+function useGadget(idx) {
+  if (over || turn !== "me") return;
+  var g = items.splice(idx, 1)[0];
+  if (g === "SCANNER") {
+    logMsg("* <strong>SCANNER:</strong> Current chamber is <strong>" + (mag[0] === 1 ? "LIVE [!]" : "BLANK [o]") + "</strong>!");
+  } else if (g === "OVERCHARGE (x2)") {
+    dmgMult = 2;
+    logMsg("* <strong>OVERCHARGE:</strong> Next LIVE shot deals <strong>2 DAMAGE</strong>!");
+  } else if (g === "EJECT") {
+    var dumped = mag.shift();
+    logMsg("* <strong>EJECTED:</strong> Discarded a <strong>" + (dumped === 1 ? "LIVE [!]" : "BLANK [o]") + "</strong> shell!");
+    if (mag.length === 0) logMsg(loadMag());
+  } else if (g === "MED-PACK (+1 HP)") {
+    meHp = Math.min(4, meHp + 1);
+    logMsg("* <strong>MED-PACK:</strong> Restored +1 [⚡]!");
+  }
+  drawVolt();
+}
+
+function checkEnd() {
+  if (aiHp <= 0) { over = true; logMsg("<strong>VICTORY! celiaseesallGPT shorted out!</strong>"); return true; }
+  if (meHp <= 0) { over = true; logMsg("<strong>SYSTEM FAILURE! celiaseesallGPT wins!</strong>"); return true; }
+  if (mag.length === 0) { var rMsg = loadMag(); document.getElementById("log-box").innerHTML += "<br>" + rMsg; }
+  return false;
+}
+
+function fireAt(target) {
+  if (over || turn !== "me") return;
+  var shell = mag.shift();
+  var mult = dmgMult; dmgMult = 1;
+  if (target === "ai") {
+    if (shell === 1) {
+      aiHp -= mult;
+      logMsg("* <strong>BOOM! LIVE [!]</strong> hit celiaseesallGPT for -" + mult + " [⚡]!");
+    } else {
+      logMsg("* <em>*click*</em> BLANK [o] at celiaseesallGPT.");
+    }
+    if (checkEnd()) { drawVolt(); return; }
+    turn = "ai"; drawVolt();
+    setTimeout(aiVoltTurn, 700);
+  } else {
+    if (shell === 1) {
+      meHp -= mult;
+      logMsg("* <strong>ZAP! LIVE [!]</strong> hit YOURSELF for -" + mult + " [⚡]!");
+      if (checkEnd()) { drawVolt(); return; }
+      turn = "ai"; drawVolt();
+      setTimeout(aiVoltTurn, 700);
+    } else {
+      logMsg("* <em>*click*</em> BLANK [o] on self! <strong>BONUS TURN!</strong>");
+      checkEnd(); drawVolt();
+    }
+  }
+}
+
+function aiVoltTurn() {
+  if (over || turn !== "ai") return;
+  var live = 0; for (var i = 0; i < mag.length; i++) if (mag[i] === 1) live++;
+  var shootSelf = (live / mag.length) < 0.45;
+  var shell = mag.shift();
+  if (shootSelf) {
+    if (shell === 1) {
+      aiHp -= 1;
+      logMsg("* celiaseesallGPT tested herself—<strong>BOOM! LIVE [!]</strong> (-1 [⚡]). Your turn!");
+      if (!checkEnd()) turn = "me";
+    } else {
+      logMsg("* celiaseesallGPT tested herself—<em>*click*</em> BLANK! She goes again...");
+      if (!checkEnd()) { drawVolt(); setTimeout(aiVoltTurn, 700); return; }
+    }
+  } else {
+    if (shell === 1) {
+      meHp -= 1;
+      logMsg("* celiaseesallGPT fired at YOU—<strong>BOOM! LIVE [!]</strong> (-1 [⚡])!");
+    } else {
+      logMsg("* celiaseesallGPT fired at YOU—<em>*click*</em> BLANK [o]! Your turn!");
+    }
+    if (!checkEnd()) turn = "me";
+  }
+  drawVolt();
+}
+
+initVolt();
+</script>
+</body>
+</html>
