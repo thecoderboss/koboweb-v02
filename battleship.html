@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BATTLESHIP // E-Ink Edition</title>
+<style>
+  body { font-family: monospace; background: #fff; color: #000; margin: 10px; }
+  .box { border: 2px solid #000; padding: 8px; margin-bottom: 8px; }
+  .card-btn { font-family: monospace; font-size: 13px; font-weight: bold; background: #fff; color: #000; border: 2px solid #000; padding: 8px 10px; margin: 3px; }
+  .grid-wrap { text-align: center; margin: 6px 0; }
+  .radar-btn { font-family: monospace; font-size: 15px; font-weight: bold; width: 36px; height: 36px; padding: 0; margin: 1px; border: 2px solid #000; background: #fff; color: #000; vertical-align: top; }
+  .hit-cell { background: #000; color: #fff; }
+  .miss-cell { background: #eee; color: #000; border: 1px solid #000; }
+  .my-cell { display: inline-block; width: 22px; height: 22px; line-height: 22px; text-align: center; border: 1px solid #000; margin: 1px; font-size: 12px; font-weight: bold; }
+</style>
+</head>
+<body>
+<div class="box">
+  <strong>[CARTRIDGE: BATTLESHIP]</strong> | <a href="index.html" style="color:#000;">&lt; Back to Koboweb - v02</a>
+</div>
+
+<div class="box">
+  <strong>YOUR FLEET:</strong> <span id="p-ships">4</span> | <strong>sonarGPT FLEET:</strong> <span id="ai-ships">4</span>
+  <div id="turn-log" style="border-top:1px dashed #000; padding-top:5px; margin-top:5px; font-size:12px;">Tap enemy radar to fire! (Ships: 4, 3, 3, 2)</div>
+</div>
+
+<div class="box">
+  <strong>ENEMY RADAR (TAP TO FIRE):</strong>
+  <div class="grid-wrap" id="enemy-grid"></div>
+</div>
+
+<div class="box">
+  <strong>YOUR WATERS (■ = Ship, ✹ = Hit, · = Miss):</strong>
+  <div class="grid-wrap" id="player-grid"></div>
+  <div style="text-align:center; margin-top:6px; border-top:1px solid #000; padding-top:6px;">
+    <button class="card-btn" onclick="startBattleship()">NEW BATTLE</button>
+  </div>
+</div>
+
+<script>
+var SIZE = 7;
+var FLEET =;
+var pBoard = [], aiBoard = [], aiTargets = [], gameOver = false;
+
+function setLog(msg) { document.getElementById("turn-log").innerHTML = msg; }
+
+function makeEmpty() {
+  var b = [];
+  for (var r = 0; r < SIZE; r++) {
+    b[r] = [];
+    for (var c = 0; c < SIZE; c++) b[r][c] = { ship: -1, shot: false };
+  }
+  return b;
+}
+
+function placeFleet(b) {
+  for (var s = 0; s < FLEET.length; s++) {
+    var len = FLEET[s], placed = false;
+    while (!placed) {
+      var horiz = Math.random() < 0.5;
+      var r = Math.floor(Math.random() * (horiz ? SIZE : SIZE - len + 1));
+      var c = Math.floor(Math.random() * (horiz ? SIZE - len + 1 : SIZE));
+      var ok = true;
+      for (var k = 0; k < len; k++) {
+        var nr = r + (horiz ? 0 : k), nc = c + (horiz ? k : 0);
+        if (b[nr][nc].ship !== -1) { ok = false; break; }
+      }
+      if (ok) {
+        for (var k2 = 0; k2 < len; k2++) {
+          b[r + (horiz ? 0 : k2)][c + (horiz ? k2 : 0)].ship = s;
+        }
+        placed = true;
+      }
+    }
+  }
+}
+
+function countAlive(b) {
+  var alive = 0;
+  for (var s = 0; s < FLEET.length; s++) {
+    var intact = false;
+    for (var r = 0; r < SIZE; r++) {
+      for (var c = 0; c < SIZE; c++) {
+        if (b[r][c].ship === s && !b[r][c].shot) intact = true;
+      }
+    }
+    if (intact) alive++;
+  }
+  return alive;
+}
+
+function isSunk(b, shipId) {
+  for (var r = 0; r < SIZE; r++) {
+    for (var c = 0; c < SIZE; c++) {
+      if (b[r][c].ship === shipId && !b[r][c].shot) return false;
+    }
+  }
+  return true;
+}
+
+function startBattleship() {
+  pBoard = makeEmpty();
+  aiBoard = makeEmpty();
+  aiTargets = [];
+  gameOver = false;
+  placeFleet(pBoard);
+  placeFleet(aiBoard);
+  setLog("Fleets deployed! Tap any square on ENEMY RADAR to launch a torpedo.");
+  renderBoards();
+}
+
+function fireAt(r, c) {
+  if (gameOver || aiBoard[r][c].shot) return;
+  aiBoard[r][c].shot = true;
+  var msg = "";
+
+  if (aiBoard[r][c].ship !== -1) {
+    var sId = aiBoard[r][c].ship;
+    msg = "DIRECT HIT at (" + (r + 1) + "," + (c + 1) + ")!";
+    if (isSunk(aiBoard, sId)) msg += " <strong>You SUNK a " + FLEET[sId] + "-tile ship!</strong>";
+  } else {
+    msg = "SPLASH — Missed at (" + (r + 1) + "," + (c + 1) + ").";
+  }
+
+  if (countAlive(aiBoard) === 0) {
+    gameOver = true;
+    setLog("<strong>VICTORY! You sank sonarGPT's entire fleet!</strong>");
+    renderBoards();
+    return;
+  }
+
+  msg += "<br>" + aiTurn();
+  if (countAlive(pBoard) === 0) {
+    gameOver = true;
+    msg = "<strong>DEFEAT! sonarGPT sank your entire fleet!</strong>";
+  }
+  setLog(msg);
+  renderBoards();
+}
+
+function aiTurn() {
+  var pick = null;
+  while (aiTargets.length > 0) {
+    var cand = aiTargets.shift();
+    if (!pBoard[cand.r][cand.c].shot) { pick = cand; break; }
+  }
+  if (!pick) {
+    var open = [];
+    for (var r = 0; r < SIZE; r++) {
+      for (var c = 0; c < SIZE; c++) {
+        if (!pBoard[r][c].shot) open.push({ r: r, c: c });
+      }
+    }
+    pick = open[Math.floor(Math.random() * open.length)];
+  }
+
+  pBoard[pick.r][pick.c].shot = true;
+  if (pBoard[pick.r][pick.c].ship !== -1) {
+    var dirs = [[-1,0],[1,0],[0,-1],[0,1]];
+    for (var d = 0; d < dirs.length; d++) {
+      var nr = pick.r + dirs[d][0], nc = pick.c + dirs[d][1];
+      if (nr >= 0 && nr < SIZE && nc >= 0 && nc < SIZE && !pBoard[nr][nc].shot) {
+        aiTargets.push({ r: nr, c: nc });
+      }
+    }
+    var sId = pBoard[pick.r][pick.c].ship;
+    return "sonarGPT HIT your ship at (" + (pick.r + 1) + "," + (pick.c + 1) + ")" + (isSunk(pBoard, sId) ? " and <strong>SUNK IT!</strong>" : "!");
+  }
+  return "sonarGPT missed at (" + (pick.r + 1) + "," + (pick.c + 1) + ").";
+}
+
+function renderBoards() {
+  document.getElementById("p-ships").innerHTML = countAlive(pBoard) + "/4";
+  document.getElementById("ai-ships").innerHTML = countAlive(aiBoard) + "/4";
+
+  var eWrap = document.getElementById("enemy-grid");
+  eWrap.innerHTML = "";
+  for (var r = 0; r < SIZE; r++) {
+    var rowDiv = document.createElement("div");
+    for (var c = 0; c < SIZE; c++) {
+      (function(rr, cc) {
+        var cell = aiBoard[rr][cc];
+        var btn = document.createElement("button");
+        btn.className = "radar-btn";
+        if (cell.shot) {
+          if (cell.ship !== -1) { btn.className += " hit-cell"; btn.innerHTML = "✹"; }
+          else { btn.className += " miss-cell"; btn.innerHTML = "·"; }
+        } else if (gameOver && cell.ship !== -1) {
+          btn.innerHTML = "■";
+        } else {
+          btn.innerHTML = "&nbsp;";
+        }
+        btn.onclick = function() { fireAt(rr, cc); };
+        rowDiv.appendChild(btn);
+      })(r, c);
+    }
+    eWrap.appendChild(rowDiv);
+  }
+
+  var pWrap = document.getElementById("player-grid");
+  pWrap.innerHTML = "";
+  for (var r2 = 0; r2 < SIZE; r2++) {
+    var pRow = document.createElement("div");
+    for (var c2 = 0; c2 < SIZE; c2++) {
+      var pCell = pBoard[r2][c2];
+      var sp = document.createElement("span");
+      sp.className = "my-cell";
+      if (pCell.shot && pCell.ship !== -1) { sp.className += " hit-cell"; sp.innerHTML = "✹"; }
+      else if (pCell.shot) { sp.className += " miss-cell"; sp.innerHTML = "·"; }
+      else if (pCell.ship !== -1) { sp.innerHTML = "■"; }
+      else { sp.innerHTML = "&nbsp;"; }
+      pRow.appendChild(sp);
+    }
+    pWrap.appendChild(pRow);
+  }
+}
+
+startBattleship();
+</script>
+</body>
+</html>
