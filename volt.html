@@ -45,10 +45,10 @@
 
 <script>
 var meHp = 4, aiHp = 4, mag = [], items = [], dmgMult = 1, turn = "me", over = false;
-var ITEM_POOL = ["SCANNER", "OVERCHARGE (x2)", "EJECT", "MED-PACK (+1 HP)"];
+var ITEM_POOL = ["SCANNER", "OVERCHARGE (x2)", "EJECT", "MED-PACK (+1 PWR)"];
 
 function hearts(n) {
-  var s = ""; for (var i = 0; i < 4; i++) s += (i < n ? "[&#9889;]" : "[ ]"); return s;
+  var s = ""; for (var i = 0; i < 4; i++) s += (i < n ? "[██]" : "[  ]"); return s;
 }
 
 function logMsg(t) { document.getElementById("log-box").innerHTML = t; }
@@ -112,7 +112,7 @@ function useGadget(idx) {
     if (mag.length === 0) logMsg(loadMag());
   } else if (g === "MED-PACK (+1 HP)") {
     meHp = Math.min(4, meHp + 1);
-    logMsg("* <strong>MED-PACK:</strong> Restored +1 [&#9889;]!");
+    logMsg("* <strong>MED-PACK:</strong> Restored +1 [██]!");
   }
   drawVolt();
 }
@@ -131,7 +131,7 @@ function fireAt(target) {
   if (target === "ai") {
     if (shell === 1) {
       aiHp -= mult;
-      logMsg("* <strong>BOOM! LIVE [!]</strong> hit celiaseesallGPT for -" + mult + " [&#9889;]!");
+      logMsg("* <strong>BOOM! LIVE [!]</strong> hit celiaseesallGPT for -" + mult + " [██]!");
     } else {
       logMsg("* <em>*click*</em> BLANK [o] at celiaseesallGPT.");
     }
@@ -141,7 +141,7 @@ function fireAt(target) {
   } else {
     if (shell === 1) {
       meHp -= mult;
-      logMsg("* <strong>ZAP! LIVE [!]</strong> hit YOURSELF for -" + mult + " [&#9889;]!");
+      logMsg("* <strong>ZAP! LIVE [!]</strong> hit YOURSELF for -" + mult + " [██]!");
       if (checkEnd()) { drawVolt(); return; }
       turn = "ai"; drawVolt();
       setTimeout(aiVoltTurn, 700);
@@ -160,7 +160,7 @@ function aiVoltTurn() {
   if (shootSelf) {
     if (shell === 1) {
       aiHp -= 1;
-      logMsg("* celiaseesallGPT tested herself—<strong>BOOM! LIVE [!]</strong> (-1 [&#9889;]). Your turn!");
+      logMsg("* celiaseesallGPT tested herself—<strong>BOOM! LIVE [!]</strong> (-1 [██]). Your turn!");
       if (!checkEnd()) turn = "me";
     } else {
       logMsg("* celiaseesallGPT tested herself—<em>*click*</em> BLANK! She goes again...");
@@ -169,7 +169,7 @@ function aiVoltTurn() {
   } else {
     if (shell === 1) {
       meHp -= 1;
-      logMsg("* celiaseesallGPT fired at YOU—<strong>BOOM! LIVE [!]</strong> (-1 [&#9889;])!");
+      logMsg("* celiaseesallGPT fired at YOU—<strong>BOOM! LIVE [!]</strong> (-1 [██])!");
     } else {
       logMsg("* celiaseesallGPT fired at YOU—<em>*click*</em> BLANK [o]! Your turn!");
     }
