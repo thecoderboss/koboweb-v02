@@ -105,7 +105,7 @@ function sendBlobToSupabase(blob, finalName, code, doneCb) {
   xhr.open("POST", SB_URL + "/storage/v1/object/" + BUCKET + "/" + code + "/" + cleanName, true);
   xhr.setRequestHeader("apikey", SB_KEY);
   xhr.setRequestHeader("Authorization", "Bearer " + SB_KEY);
-  xhr.setRequestHeader("Content-Type", "application/epub+zip");
+  xhr.setRequestHeader("Content-Type", blob.type || "application/octet-stream");
   xhr.onreadystatechange = function() {
     if (xhr.readyState === 4) doneCb(xhr.status >= 200 && xhr.status < 300, cleanName);
   };
