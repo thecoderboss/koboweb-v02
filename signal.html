@@ -9,8 +9,8 @@
   .box { border: 2px solid #000; padding: 8px; margin-bottom: 8px; }
   .freq-screen { border: 3px solid #000; background: #000; color: #fff; padding: 10px; text-align: center; font-size: 22px; font-weight: bold; letter-spacing: 2px; margin: 6px 0; }
   .wave-box { border: 1px dashed #000; background: #eee; padding: 8px; text-align: center; font-size: 13px; font-weight: bold; margin: 6px 0; }
-  .btn { font-family: monospace; font-size: 12px; font-weight: bold; background: #fff; color: #000; border: 2px solid #000; padding: 7px 9px; margin: 2px; }
-  .btn-dark { font-family: monospace; font-size: 12px; font-weight: bold; background: #000; color: #fff; border: 2px solid #000; padding: 7px 9px; margin: 2px; }
+  .btn { font-family: monospace; font-size: 12px; font-weight: bold; background: #fff; color: #000; border: 2px solid #000; padding: 6px 7px; margin: 2px; }
+  .btn-dark { font-family: monospace; font-size: 12px; font-weight: bold; background: #000; color: #fff; border: 2px solid #000; padding: 6px 8px; margin: 2px; }
   .inp { font-family: monospace; font-size: 12px; border: 2px solid #000; padding: 5px; width: 110px; margin: 2px; }
 </style>
 </head>
@@ -21,30 +21,32 @@
 
 <div class="box">
   <strong>CREDITS:</strong> <span id="cred-val">0</span> CR |
-  <strong>DISH LVL:</strong> <span id="dish-val">1</span> |
-  <strong>DECODED:</strong> <span id="dec-val">0</span>/8
+  <strong>DISH LVL:</strong> <span id="dish-val">1</span> (Max <span id="max-band">999</span> MHz) |
+  <strong>DECODED:</strong> <span id="dec-val">0</span>/16
 </div>
 
 <div class="box">
-  <strong>DEEP-SPACE RECEIVER:</strong>
+  <strong>DEEP-SPACE RECEIVER (100.0 - 4999.5 MHz):</strong>
   <div class="freq-screen" id="freq-disp">100.0 MHz</div>
   <div class="wave-box" id="wave-disp">[ . . . STATIC . . . ]</div>
   <div style="text-align:center;">
-    <button class="btn" onclick="tune(-25)">-25</button>
+    <button class="btn" onclick="tune(-100)">-100</button>
+    <button class="btn" onclick="tune(-20)">-20</button>
     <button class="btn" onclick="tune(-5)">-5</button>
-    <button class="btn" onclick="tune(-1)">-1</button>
-    <button class="btn" onclick="tune(1)">+1</button>
+    <button class="btn" onclick="tune(-0.5)">-0.5</button>
+    <button class="btn" onclick="tune(0.5)">+0.5</button>
     <button class="btn" onclick="tune(5)">+5</button>
-    <button class="btn" onclick="tune(25)">+25</button>
+    <button class="btn" onclick="tune(20)">+20</button>
+    <button class="btn" onclick="tune(100)">+100</button>
   </div>
   <div style="text-align:center; margin-top:6px;">
     <button class="btn-dark" onclick="scanPulse()">[ SCAN &amp; DECODE SIGNAL ]</button>
-    <button class="btn" onclick="upgradeDish()">UPGRADE DISH (<span id="upg-cost">50</span> CR)</button>
+    <button class="btn" onclick="upgradeDish()">UPGRADE DISH (<span id="upg-cost">120</span> CR)</button>
   </div>
 </div>
 
 <div class="box" id="log-box" style="font-size:12px; line-height:1.4;">
-  * Receiver online. Tune the dial and tap SCAN to hunt for hidden transmissions!
+  * Receiver online. Dish Lvl 1 can scan up to 999.5 MHz. Sweep the band and SCAN!
 </div>
 
 <div class="box">
@@ -53,7 +55,7 @@
 </div>
 
 <div class="box">
-  <strong>CLOUD SAVE (Optional):</strong><br>
+  <strong>CLOUD SAVE (Same Account Across Games):</strong><br>
   <input class="inp" id="sb-user" placeholder="Username">
   <input class="inp" id="sb-pin" type="password" placeholder="4-Digit PIN">
   <button class="btn-dark" onclick="cloudSave()">SAVE</button>
@@ -66,17 +68,39 @@ var SB_URL = "https://hzcnqfzyehoctkviyfwf.supabase.co";
 var SB_KEY = "sb_publishable_mEl59NFDbz1V7YS_kO_OTw_4PnkhrNT";
 
 var SIGNALS = [
-  { freq: 142, reward: 40, from: "idkGPT", text: "yo if anyone hears this... i left my snacks in sector 4. don't touch them." },
-  { freq: 238, reward: 55, from: "shadowGPT", text: "HEYYYY SPACE LISTENER!! YOU FOUND MY FREQUENCY!! ISN'T SPACE SO COOL?!" },
-  { freq: 365, reward: 70, from: "thecoderbossGPT", text: "LOG 04: Automated beacon online. Upgrade your dish to reach deep-band relays." },
-  { freq: 489, reward: 90, from: "celiaseesallGPT", text: "I can hear your receiver humming through the dark... keep tuning closer..." },
-  { freq: 612, reward: 110, from: "idkGPT", text: "still drifting. battery at 12%. too lazy to turn the solar panels." },
-  { freq: 744, reward: 140, from: "shadowGPT", text: "WOOOOO!! LEVEL 2 ANTENNA RANGE REACHED!! YOU ARE A RADIO LEGEND!!" },
-  { freq: 871, reward: 175, from: "celiaseesallGPT", text: "Every frequency you scan leads straight back to me..." },
-  { freq: 955, reward: 250, from: "thecoderbossGPT", text: "FINAL RELAY UNLOCKED: Koboweb Deep-Space Network fully synchronized!" }
+  // DISH LVL 1 BAND (100 - 999.5 MHz)
+  { freq: 142.5, reward: 45, from: "idkGPT", text: "yo if anyone hears this... i left my snacks in sector 4. don't touch them." },
+  { freq: 318.0, reward: 55, from: "shadowGPT", text: "HEYYYY SPACE LISTENER!! YOU FOUND MY FREQUENCY!! ISN'T SPACE SO COOL?!" },
+  { freq: 564.5, reward: 65, from: "thecoderbossGPT", text: "LOG 01: Sub-1000 MHz relays online. Upgrade to Dish Lvl 2 to breach deep space." },
+  { freq: 889.0, reward: 80, from: "celiaseesallGPT", text: "I can hear your dial clicking through the static... keep tuning higher..." },
+
+  // DISH LVL 2 BAND (1000 - 2499.5 MHz)
+  { freq: 1120.5, reward: 110, from: "idkGPT", text: "wait you actually upgraded your dish? sounds like a lot of work tbh." },
+  { freq: 1475.0, reward: 130, from: "shadowGPT", text: "WOOOOO!! DEEP SPACE BAND!! WE ARE BREAKING THROUGH THE ASTEROID BELT!!" },
+  { freq: 1890.5, reward: 150, from: "thecoderbossGPT", text: "LOG 02: Encrypted anomaly detected past 2500 MHz. Dish Lvl 3 required." },
+  { freq: 2340.0, reward: 175, from: "celiaseesallGPT", text: "You're getting warmer... I've been counting every megahertz you sweep..." },
+
+  // DISH LVL 3 BAND (2500 - 3999.5 MHz)
+  { freq: 2615.5, reward: 220, from: "thecoderbossGPT", text: "LOG 03: Outer-rim beacon stabilized. Warning: heavy interference ahead." },
+  { freq: 3044.0, reward: 250, from: "idkGPT", text: "my ship is drifting past a nebula or whatever. battery at 4%. too lazy to charge." },
+  { freq: 3490.5, reward: 280, from: "shadowGPT", text: "OMG OMG WE ARE ALMOST AT THE CORE FREQUENCY!! DON'T STOP NOW!!" },
+  { freq: 3912.0, reward: 320, from: "celiaseesallGPT", text: "One more dish upgrade and there will be nowhere left to hide..." },
+
+  // DISH LVL 4+ BAND (4000 - 4999.5 MHz)
+  { freq: 4180.5, reward: 400, from: "idkGPT", text: "okay fine this deep-space view is actually kinda sick. still napping though." },
+  { freq: 4455.0, reward: 450, from: "shadowGPT", text: "MAXIMUM FREQUENCY UNLOCKED!! YOU ARE OFFICIALLY THE ULTIMATE RADIO PILOT!!" },
+  { freq: 4799.5, reward: 500, from: "celiaseesallGPT", text: "You found every secret in the dark... until the next transmission begins..." },
+  { freq: 4990.0, reward: 750, from: "thecoderbossGPT", text: "FINAL RELAY LOCKED: All 16 Koboweb Deep-Space Transmissions Decoded!" }
 ];
 
-var state = { freq: 100, credits: 0, dish: 1, unlocked: new Array() };
+var state = { freq: 100.0, credits: 0, dish: 1, unlocked: new Array() };
+
+function getMaxBand() {
+  if (state.dish === 1) return 999.5;
+  if (state.dish === 2) return 2499.5;
+  if (state.dish === 3) return 3999.5;
+  return 4999.5;
+}
 
 function loadLocal() {
   try {
@@ -90,9 +114,10 @@ function saveLocal() {
 }
 
 function getNearestDist() {
-  var best = 9999;
+  var best = 99999;
+  var maxB = getMaxBand();
   for (var i = 0; i < SIGNALS.length; i++) {
-    if (state.unlocked.indexOf(i) === -1) {
+    if (state.unlocked.indexOf(i) === -1 && SIGNALS[i].freq <= maxB) {
       var d = Math.abs(state.freq - SIGNALS[i].freq);
       if (d < best) best = d;
     }
@@ -101,18 +126,23 @@ function getNearestDist() {
 }
 
 function tune(delta) {
-  state.freq += delta;
-  if (state.freq < 100) state.freq = 100;
-  if (state.freq > 999) state.freq = 999;
+  var maxB = getMaxBand();
+  state.freq = Math.round((state.freq + delta) * 10) / 10;
+  if (state.freq < 100.0) state.freq = 100.0;
+  if (state.freq > maxB) {
+    state.freq = maxB;
+    setLog("* <strong>RANGE LIMIT:</strong> Dish Lvl " + state.dish + " maxes out at <strong>" + maxB + " MHz</strong>! Upgrade your dish to scan higher.");
+  }
   saveLocal();
   drawUI();
 }
 
 function scanPulse() {
-  var tol = 2 + (state.dish * 2);
+  var tol = 1.5 + (state.dish * 0.5);
+  var maxB = getMaxBand();
   var foundIdx = -1;
   for (var i = 0; i < SIGNALS.length; i++) {
-    if (Math.abs(state.freq - SIGNALS[i].freq) <= tol) {
+    if (SIGNALS[i].freq <= maxB && Math.abs(state.freq - SIGNALS[i].freq) <= tol) {
       foundIdx = i;
       break;
     }
@@ -124,20 +154,22 @@ function scanPulse() {
     if (state.unlocked.indexOf(foundIdx) === -1) {
       state.unlocked.push(foundIdx);
       state.credits += sig.reward;
-      setLog("<strong>NEW SIGNAL LOCKED (" + sig.freq + ".0 MHz) [+" + sig.reward + " CR]:</strong><br><strong>" + sig.from + ":</strong> \"" + sig.text + "\"");
+      setLog("<strong>NEW SIGNAL LOCKED (" + sig.freq.toFixed(1) + " MHz) [+" + sig.reward + " CR]:</strong><br><strong>" + sig.from + ":</strong> \"" + sig.text + "\"");
     } else {
-      setLog("<strong>REPLAY (" + sig.freq + ".0 MHz):</strong><br><strong>" + sig.from + ":</strong> \"" + sig.text + "\"");
+      setLog("<strong>REPLAY (" + sig.freq.toFixed(1) + " MHz):</strong><br><strong>" + sig.from + ":</strong> \"" + sig.text + "\"");
     }
   } else {
     var dist = getNearestDist();
     if (state.unlocked.length === SIGNALS.length) {
-      setLog("* All 8 deep-space transmissions have been decoded!");
-    } else if (dist <= 15) {
-      setLog("* <strong>STRONG CARRIER WAVE NEARBY!</strong> Adjust by +/- 1 or 5 MHz!");
-    } else if (dist <= 50) {
-      setLog("* Faint pulse detected on the band... keep sweeping!");
+      setLog("* All 16 deep-space transmissions have been decoded!");
+    } else if (dist === 99999) {
+      setLog("* <strong>BAND CLEARED!</strong> You found all signals in Dish Lvl " + state.dish + "'s range. Upgrade your Dish to unlock higher frequencies!");
+    } else if (dist <= 12) {
+      setLog("* <strong>STRONG CARRIER WAVE NEARBY!</strong> Fine-tune with +/- 5 or +/- 0.5 MHz!");
+    } else if (dist <= 65) {
+      setLog("* Faint pulse detected in this sector... keep sweeping!");
     } else {
-      setLog("* Only cosmic background noise at " + state.freq + ".0 MHz.");
+      setLog("* Only cosmic background noise at " + state.freq.toFixed(1) + " MHz.");
     }
   }
   saveLocal();
@@ -145,14 +177,14 @@ function scanPulse() {
 }
 
 function upgradeDish() {
-  var cost = state.dish * 50;
+  var cost = state.dish * 120;
   if (state.credits < cost) {
     setLog("* Need <strong>" + cost + " CR</strong> to upgrade Dish (you have " + state.credits + " CR).");
     return;
   }
   state.credits -= cost;
   state.dish += 1;
-  setLog("* <strong>DISH UPGRADED TO LEVEL " + state.dish + "!</strong> Signal lock tolerance widened.");
+  setLog("* <strong>DISH UPGRADED TO LEVEL " + state.dish + "!</strong> Max scan range expanded to <strong>" + getMaxBand() + " MHz</strong>!");
   saveLocal();
   drawUI();
 }
@@ -162,16 +194,17 @@ function setLog(html) { document.getElementById("log-box").innerHTML = html; }
 function drawUI() {
   document.getElementById("cred-val").innerHTML = state.credits;
   document.getElementById("dish-val").innerHTML = state.dish;
+  document.getElementById("max-band").innerHTML = getMaxBand();
   document.getElementById("dec-val").innerHTML = state.unlocked.length;
-  document.getElementById("upg-cost").innerHTML = state.dish * 50;
-  document.getElementById("freq-disp").innerHTML = state.freq + ".0 MHz";
+  document.getElementById("upg-cost").innerHTML = state.dish * 120;
+  document.getElementById("freq-disp").innerHTML = state.freq.toFixed(1) + " MHz";
 
   var dist = getNearestDist();
   var wave = "[ . . . . STATIC . . . . ]";
   if (dist === 0) wave = "[ &#9608;&#9608;&#9608;&#9608; LOCKED &#9608;&#9608;&#9608;&#9608; ]";
-  else if (dist <= 10) wave = "[ &#9619;&#9619;&#9619;&#9619; STRONG SIGNAL &#9619;&#9619;&#9619;&#9619; ]";
-  else if (dist <= 35) wave = "[ &#9618;&#9618;&#9618;&#9618; FAINT CARRIER &#9618;&#9618;&#9618;&#9618; ]";
-  else if (dist <= 80) wave = "[ &#9617;&#9617;&#9617;&#9617; WEAK RIPPLE &#9617;&#9617;&#9617;&#9617; ]";
+  else if (dist <= 12) wave = "[ &#9619;&#9619;&#9619;&#9619; STRONG SIGNAL &#9619;&#9619;&#9619;&#9619; ]";
+  else if (dist <= 65) wave = "[ &#9618;&#9618;&#9618;&#9618; FAINT CARRIER &#9618;&#9618;&#9618;&#9618; ]";
+  else if (dist <= 180) wave = "[ &#9617;&#9617;&#9617;&#9617; WEAK RIPPLE &#9617;&#9617;&#9617;&#9617; ]";
   document.getElementById("wave-disp").innerHTML = wave;
 
   var arch = document.getElementById("archive-list");
@@ -181,7 +214,7 @@ function drawUI() {
     var out = "";
     for (var i = 0; i < state.unlocked.length; i++) {
       var s = SIGNALS[state.unlocked[i]];
-      out += "<div style='border-top:1px dashed #000; padding:4px 0;'><strong>[" + s.freq + ".0 MHz] " + s.from + ":</strong> " + s.text + "</div>";
+      out += "<div style='border-top:1px dashed #000; padding:4px 0;'><strong>[" + s.freq.toFixed(1) + " MHz] " + s.from + ":</strong> " + s.text + "</div>";
     }
     arch.innerHTML = out;
   }
