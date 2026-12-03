@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SEND SYS // Wireless eBook Drop</title>
+<style>
+  body { font-family: monospace; background: #fff; color: #000; margin: 10px; }
+  .box { border: 2px solid #000; padding: 10px; margin-bottom: 12px; }
+  .code-disp { font-size: 28px; font-weight: bold; letter-spacing: 5px; border: 3px dashed #000; padding: 10px; text-align: center; margin: 8px 0; background: #eee; }
+  input[type="text"] { font-family: monospace; font-size: 20px; font-weight: bold; text-transform: uppercase; letter-spacing: 4px; width: 130px; padding: 6px; border: 2px solid #000; text-align: center; }
+  .btn { font-family: monospace; font-size: 13px; font-weight: bold; background: #000; color: #fff; border: 2px solid #000; padding: 8px 12px; margin-top: 6px; }
+  .btn-light { font-family: monospace; font-size: 13px; font-weight: bold; background: #fff; color: #000; border: 2px solid #000; padding: 8px 12px; margin-top: 6px; }
+</style>
+</head>
+<body>
+
+<div class="box">
+  <strong>[SEND SYS: WIRELESS eBOOK DROP]</strong> | <a href="index.html" style="color:#000;">&lt; Back to Koboweb - v02</a>
+</div>
+
+<!-- KOBO RECEIVE SECTION (TOP FOR EASY E-INK ACCESS) -->
+<div class="box">
+  <strong>1. ON YOUR KOBO (RECEIVE BOOK):</strong><br>
+  <span style="font-size:12px;">Enter the 4-character code from your computer:</span><br><br>
+  <input type="text" id="pickup-code" maxlength="4" placeholder="A7K9">
+  <button class="btn" onclick="fetchBook()">FIND &amp; DOWNLOAD</button>
+  <div id="rx-status" style="margin-top:8px; font-size:12px;"></div>
+</div>
+
+<!-- COMPUTER SEND SECTION -->
+<div class="box">
+  <strong>2. ON YOUR COMPUTER (SEND BOOK):</strong><br>
+  <span style="font-size:12px;">Select an .epub, .pdf, or .txt file to send to Kobo:</span><br><br>
+  <input type="file" id="book-file" accept=".epub,.pdf,.txt,.mobi"><br>
+  <button class="btn-light" onclick="uploadBook()">UPLOAD &amp; GET CODE</button>
+  <div id="tx-status" style="margin-top:8px; font-size:12px;"></div>
+  <div id="tx-code-box" style="display:none;">
+    <div style="margin-top:8px;">Type this code on your Kobo:</div>
+    <div class="code-disp" id="generated-code">----</div>
+  </div>
+</div>
+
+<script>
+var SB_URL = "https://hzcnqfzyehoctkviyfwf.supabase.co";
+var SB_KEY = "sb_publishable_mEl59NFDbz1V7YS_kO_OTw_4PnkhrNT";
+var BUCKET = "kobo-drop";
+
+function makeCode() {
+  var chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", out = "";
+  for (var i = 0; i < 4; i++) out += chars.charAt(Math.floor(Math.random() * chars.length));
+  return out;
+}
+
+function uploadBook() {
+  var inp = document.getElementById("book-file");
+  var st = document.getElementById("tx-status");
+  if (!inp.files || !inp.files[0]) { st.innerHTML = "Pick a file first!"; return; }
+  var file = inp.files[0];
+  var code = makeCode();
+  var cleanName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+  var path = code + "/" + cleanName;
+
+  st.innerHTML = "Uploading " + cleanName + "...";
+  var xhr = new XMLHttpRequest();
+  xhr.open("POST", SB_URL + "/storage/v1/object/" + BUCKET + "/" + path, true);
+  xhr.setRequestHeader("apikey", SB_KEY);
+  xhr.setRequestHeader("Authorization", "Bearer " + SB_KEY);
+  xhr.setRequestHeader("Content-Type", file.type || "application/epub+zip");
+  xhr.onreadystatechange = function() {
+    if (xhr.readyState === 4) {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        st.innerHTML = "Ready! File uploaded.";
+        document.getElementById("generated-code").innerHTML = code;
+        document.getElementById("tx-code-box").style.display = "block";
+      } else {
+        st.innerHTML = "Upload failed (" + xhr.status + "). Check bucket policy!";
+      }
+    }
+  };
+  xhr.send(file);
+}
+
+function fetchBook() {
+  var code = (document.getElementById("pickup-code").value || "").replace(/[^a-zA-Z0-9]/g, "").toUpperCase();
+  var st = document.getElementById("rx-status");
+  if (code.length !== 4) { st.innerHTML = "Enter a 4-character code!"; return; }
+  st.innerHTML = "Searching for code " + code + "...";
+
+  var xhr = new XMLHttpRequest();
+  xhr.open("POST", SB_URL + "/storage/v1/object/list/" + BUCKET, true);
+  xhr.setRequestHeader("apikey", SB_KEY);
+  xhr.setRequestHeader("Authorization", "Bearer " + SB_KEY);
+  xhr.setRequestHeader("Content-Type", "application/json");
+  xhr.onreadystatechange = function() {
+    if (xhr.readyState === 4) {
+      if (xhr.status === 200) {
+        try {
+          var files = JSON.parse(xhr.responseText);
+          if (!files || files.length === 0) { st.innerHTML = "No book found for code " + code + "."; return; }
+          var fname = files[0].name;
+          var dlUrl = SB_URL + "/storage/v1/object/public/" + BUCKET + "/" + code + "/" + encodeURIComponent(fname);
+          st.innerHTML = "<strong>FOUND:</strong> " + fname + "<br><br><a href='" + dlUrl + "'><button class='btn'>TAP HERE TO DOWNLOAD TO KOBO</button></a>";
+        } catch (e) { st.innerHTML = "Error reading file list."; }
+      } else {
+        st.innerHTML = "Lookup failed (" + xhr.status + ").";
+      }
+    }
+  };
+  xhr.send(JSON.stringify({ prefix: code + "/", limit: 1 }));
+}
+</script>
+</body>
+</html>
