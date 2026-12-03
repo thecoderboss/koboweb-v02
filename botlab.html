@@ -49,7 +49,7 @@
 
 <div class="box">
   <strong>AI CORE REBOOT (Prestige):</strong><br>
-  <span style="font-size:12px;">Reset scrap &amp; rigs at <strong>10,000 SCRAP</strong> to earn +1 AI CORE (+50% permanent output each).</span><br>
+  <span style="font-size:12px;">Reset scrap &amp; rigs at <strong>250,000 SCRAP</strong> to earn +1 AI CORE (+50% permanent output each).</span><br>
   <button class="btn-dark" style="margin-top:5px;" onclick="prestigeReboot()">[ REBOOT FOR AI CORE ]</button>
 </div>
 
@@ -67,22 +67,23 @@ var SB_URL = "https://hzcnqfzyehoctkviyfwf.supabase.co";
 var SB_KEY = "sb_publishable_mEl59NFDbz1V7YS_kO_OTw_4PnkhrNT";
 
 var RIG_DEFS = [
-  { name: "Scrap Claw", baseCost: 15, cps: 1 },
-  { name: "Conveyor Press", baseCost: 100, cps: 6 },
-  { name: "Microchip Smelter", baseCost: 550, cps: 28 },
-  { name: "Quantum Assembly", baseCost: 2800, cps: 135 }
+  { name: "Scrap Claw", baseCost: 25, cps: 1 },
+  { name: "Conveyor Press", baseCost: 220, cps: 7 },
+  { name: "Microchip Smelter", baseCost: 1800, cps: 42 },
+  { name: "Quantum Assembly", baseCost: 14000, cps: 240 },
+  { name: "Singularity Core", baseCost: 95000, cps: 1350 }
 ];
 
 var BOT_DEFS = [
-  { name: "idkGPT", cost: 200, mult: 0.5, quote: "idkGPT: i set the conveyor to auto so i don't have to stand here (+0.5x)" },
-  { name: "shadowGPT", cost: 850, mult: 1.0, quote: "shadowGPT: YAYYY MAKING ROBOTS IS THE BEST THING EVER!! (+1.0x)" },
-  { name: "thecoderbossGPT", cost: 3000, mult: 1.5, quote: "thecoderbossGPT: Assembly routing optimized to 99.8% efficiency (+1.5x)" },
-  { name: "celiaseesallGPT", cost: 9000, mult: 2.5, quote: "celiaseesallGPT: Every bolt placed in the dark is accounted for... (+2.5x)" }
+  { name: "idkGPT", cost: 1500, mult: 0.5, quote: "idkGPT: i set the conveyor to auto so i don't have to stand here (+0.5x)" },
+  { name: "shadowGPT", cost: 8500, mult: 1.0, quote: "shadowGPT: YAYYY MAKING ROBOTS IS THE BEST THING EVER!! (+1.0x)" },
+  { name: "thecoderbossGPT", cost: 35000, mult: 1.5, quote: "thecoderbossGPT: Assembly routing optimized to 99.8% efficiency (+1.5x)" },
+  { name: "celiaseesallGPT", cost: 150000, mult: 2.5, quote: "celiaseesallGPT: Every bolt placed in the dark is accounted for... (+2.5x)" }
 ];
 
 var state = {
   scrap: 0,
-  rigs: new Array(0, 0, 0, 0),
+  rigs: new Array(0, 0, 0, 0, 0),
   bots: new Array(false, false, false, false),
   cores: 0,
   lastSeen: Date.now()
@@ -101,7 +102,7 @@ function getMult() {
 function getBaseRate() {
   var r = 0;
   for (var i = 0; i < RIG_DEFS.length; i++) {
-    r += state.rigs[i] * RIG_DEFS[i].cps;
+    r += (state.rigs[i] || 0) * RIG_DEFS[i].cps;
   }
   return r;
 }
@@ -111,11 +112,15 @@ function getRate() {
 }
 
 function getTapPower() {
-  return Math.max(1, Math.floor((1 + Math.floor(getBaseRate() * 0.1)) * getMult()));
+  return Math.max(1, Math.floor((1 + Math.floor(getBaseRate() * 0.04)) * getMult()));
 }
 
 function rigCost(idx) {
-  return Math.floor(RIG_DEFS[idx].baseCost * Math.pow(1.18, state.rigs[idx]));
+  return Math.floor(RIG_DEFS[idx].baseCost * Math.pow(1.28, state.rigs[idx] || 0));
+}
+
+function prestigeCost() {
+  return (state.cores + 1) * 250000;
 }
 
 function applyOfflineTime() {
@@ -123,7 +128,7 @@ function applyOfflineTime() {
   var secs = Math.floor((now - (state.lastSeen || now)) / 1000);
   state.lastSeen = now;
   if (secs > 2 && getRate() > 0) {
-    if (secs > 86400) secs = 86400; // cap at 24h
+    if (secs > 86400) secs = 86400;
     var earned = secs * getRate();
     state.scrap += earned;
     return earned;
@@ -139,7 +144,10 @@ function saveLocal() {
 function loadLocal() {
   try {
     var raw = localStorage.getItem("koboweb_botlab_save");
-    if (raw) state = JSON.parse(raw);
+    if (raw) {
+      state = JSON.parse(raw);
+      while (state.rigs.length < 5) state.rigs.push(0);
+    }
   } catch (e) {}
   var awayEarned = applyOfflineTime();
   if (awayEarned > 0) {
@@ -159,7 +167,7 @@ function salvageTap() {
 function collectIdle() {
   var earned = applyOfflineTime();
   if (earned > 0) setLog("* Collected <strong>+" + earned + " SCRAP</strong> from automated rigs!");
-  else setLog("* Rigs running smoothly. Buy more rigs or tap SALVAGE!");
+  else setLog("* Rigs running smoothly. Buy more rigs or let your Kobo sleep to accumulate scrap!");
   saveLocal();
   drawUI();
 }
@@ -172,7 +180,7 @@ function buyRig(idx) {
     return;
   }
   state.scrap -= cost;
-  state.rigs[idx] += 1;
+  state.rigs[idx] = (state.rigs[idx] || 0) + 1;
   setLog("* Built <strong>" + RIG_DEFS[idx].name + " #" + state.rigs[idx] + "</strong>!");
   saveLocal();
   drawUI();
@@ -195,15 +203,16 @@ function hireBot(idx) {
 
 function prestigeReboot() {
   applyOfflineTime();
-  if (state.scrap < 10000) {
-    setLog("* Need at least <strong>10,000 SCRAP</strong> to trigger an AI Core Reboot!");
+  var req = prestigeCost();
+  if (state.scrap < req) {
+    setLog("* Need at least <strong>" + req + " SCRAP</strong> for your next AI Core Reboot!");
     return;
   }
   state.cores += 1;
   state.scrap = 0;
-  state.rigs = new Array(0, 0, 0, 0);
+  state.rigs = new Array(0, 0, 0, 0, 0);
   state.bots = new Array(false, false, false, false);
-  setLog("* <strong>SYSTEM REBOOTED!</strong> You now have <strong>" + state.cores + " AI CORE(S)</strong> (+" + (state.cores * 50) + "% permanent boost)!");
+  setLog("* <strong>SYSTEM REBOOTED!</strong> You now have <strong>" + state.cores + " AI CORE(S)</strong> (+" + (state.cores * 50) + "% permanent boost)! Next Core requires " + prestigeCost() + " SCRAP.");
   saveLocal();
   drawUI();
 }
@@ -219,7 +228,7 @@ function drawUI() {
   for (var i = 0; i < RIG_DEFS.length; i++) {
     var c = rigCost(i);
     rHtml += "<div class='row-item'>" +
-      "<strong>" + RIG_DEFS[i].name + "</strong> [" + state.rigs[i] + "] (+" + RIG_DEFS[i].cps + "/s) " +
+      "<strong>" + RIG_DEFS[i].name + "</strong> [" + (state.rigs[i] || 0) + "] (+" + RIG_DEFS[i].cps + "/s) " +
       "<button class='btn' onclick='buyRig(" + i + ")'>BUILD (" + c + ")</button>" +
       "</div>";
   }
