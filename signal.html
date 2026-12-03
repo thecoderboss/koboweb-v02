@@ -60,6 +60,7 @@
   <input class="inp" id="sb-pin" type="password" placeholder="4-Digit PIN">
   <button class="btn-dark" onclick="cloudSave()">SAVE</button>
   <button class="btn" onclick="cloudLoad()">LOAD</button>
+  <button class="btn" id="wipe-btn" onclick="wipeAllSave()">WIPE SAVE</button>
   <div id="cloud-status" style="font-size:11px; margin-top:4px;">Local auto-save active.</div>
 </div>
 <script>
@@ -274,6 +275,51 @@ function cloudLoad() {
   xhr.send();
 }
 
+var wipeConfirm = false;
+
+function wipeAllSave() {
+  var st = document.getElementById("cloud-status");
+  var btn = document.getElementById("wipe-btn");
+  if (!wipeConfirm) {
+    wipeConfirm = true;
+    btn.className = "btn-dark";
+    btn.innerHTML = "CONFIRM WIPE?";
+    st.innerHTML = "Tap CONFIRM WIPE? again to erase local &amp; cloud save!";
+    return;
+  }
+
+  wipeConfirm = false;
+  btn.className = "btn";
+  btn.innerHTML = "WIPE SAVE";
+
+  try { localStorage.removeItem("koboweb_signal_save"); } catch (e) {}
+  state = { freq: 100.0, credits: 0, dish: 1, unlocked: new Array() };
+  saveLocal();
+  drawUI();
+  setLog("* <strong>SAVE WIPED!</strong> Receiver reset to 100.0 MHz.");
+
+  var u = document.getElementById("sb-user").value.trim().toLowerCase();
+  var p = document.getElementById("sb-pin").value.trim();
+  if (u && p) {
+    st.innerHTML = "Local wiped. Deleting cloud save for <strong>" + u + "</strong>...";
+    var url = SB_URL + "/rest/v1/game_saves?username=eq." + encodeURIComponent(u) + "&pin=eq." + encodeURIComponent(p) + "&game_id=eq.signal_intercept";
+    var xhr = new XMLHttpRequest();
+    xhr.open("DELETE", url, true);
+    xhr.setRequestHeader("apikey", SB_KEY);
+    xhr.setRequestHeader("Authorization", "Bearer " + SB_KEY);
+    xhr.onreadystatechange = function() {
+      if (xhr.readyState === 4) {
+        if (xhr.status >= 200 && xhr.status < 300) st.innerHTML = "Local &amp; cloud save wiped for <strong>" + u + "</strong>!";
+        else st.innerHTML = "Local wiped (cloud delete error " + xhr.status + ").";
+      }
+    };
+    xhr.send();
+  } else {
+    st.innerHTML = "Local save wiped! (Enter Username + PIN first to also wipe cloud.)";
+  }
+}
+
+  
 loadLocal();
 drawUI();
 </script>
