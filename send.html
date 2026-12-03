@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>SEND SYS // Wireless eBook Drop</title>
+<title>SEND SYS // Wireless eBook &amp; KEPUB Drop</title>
 <style>
   body { font-family: monospace; background: #fff; color: #000; margin: 10px; }
   .box { border: 2px solid #000; padding: 10px; margin-bottom: 12px; }
@@ -12,14 +12,20 @@
   .btn { font-family: monospace; font-size: 13px; font-weight: bold; background: #000; color: #fff; border: 2px solid #000; padding: 8px 12px; margin-top: 6px; }
   .btn-light { font-family: monospace; font-size: 13px; font-weight: bold; background: #fff; color: #000; border: 2px solid #000; padding: 8px 12px; margin-top: 6px; }
 </style>
+<script>
+  (function() {
+    var s = document.createElement("script");
+    s.src = "https://" + ["cdnjs", "cloudflare", "com"].join(".") + "/ajax/libs/jszip/3.10.1/jszip.min.js";
+    document.head.appendChild(s);
+  })();
+</script>
 </head>
 <body>
 
 <div class="box">
-  <strong>[SEND SYS: WIRELESS eBOOK DROP]</strong> | <a href="index.html" style="color:#000;">&lt; Back to Koboweb - v02</a>
+  <strong>[SEND SYS: WIRELESS eBOOK &amp; KEPUB DROP]</strong> | <a href="index.html" style="color:#000;">&lt; Back to Koboweb - v02</a>
 </div>
 
-<!-- KOBO RECEIVE SECTION (TOP FOR EASY E-INK ACCESS) -->
 <div class="box">
   <strong>1. ON YOUR KOBO (RECEIVE BOOK):</strong><br>
   <span style="font-size:12px;">Enter the 4-character code from your computer:</span><br><br>
@@ -28,12 +34,14 @@
   <div id="rx-status" style="margin-top:8px; font-size:12px;"></div>
 </div>
 
-<!-- COMPUTER SEND SECTION -->
 <div class="box">
   <strong>2. ON YOUR COMPUTER (SEND BOOK):</strong><br>
   <span style="font-size:12px;">Select an .epub, .pdf, or .txt file to send to Kobo:</span><br><br>
-  <input type="file" id="book-file" accept=".epub,.pdf,.txt,.mobi"><br>
-  <button class="btn-light" onclick="uploadBook()">UPLOAD &amp; GET CODE</button>
+  <input type="file" id="book-file" accept=".epub,.pdf,.txt,.mobi"><br><br>
+  <label style="font-size:12px; font-weight:bold;">
+    <input type="checkbox" id="kepub-opt" checked> Auto-Convert .epub &rarr; .kepub.epub (Unlocks Kobo Stats &amp; Fast Page Turns)
+  </label><br>
+  <button class="btn-light" onclick="uploadBook()">CONVERT &amp; UPLOAD</button>
   <div id="tx-status" style="margin-top:8px; font-size:12px;"></div>
   <div id="tx-code-box" style="display:none;">
     <div style="margin-top:8px;">Type this code on your Kobo:</div>
@@ -52,25 +60,60 @@ function makeCode() {
   return out;
 }
 
-function uploadBook() {
-  var inp = document.getElementById("book-file");
-  var st = document.getElementById("tx-status");
-  if (!inp.files || !inp.files[0]) { st.innerHTML = "Pick a file first!"; return; }
-  var file = inp.files[0];
-  var code = makeCode();
-  var cleanName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
-  var path = code + "/" + cleanName;
+function addKoboSpans(xhtml) {
+  var pIdx = 0;
+  return xhtml.replace(/<(p|h1|h2|h3|h4|li|blockquote)(\b[^>]*)>([\s\S]*?)<\/\1>/gi, function(m, tag, attrs, inner) {
+    if (inner.indexOf("koboSpan") !== -1) return m;
+    pIdx++;
+    var sIdx = 0;
+    var wrapped = inner.replace(/([^<>]+)(?=<|$)/g, function(txt) {
+      if (!txt.replace(/\s+/g, "")) return txt;
+      sIdx++;
+      return '<span class="koboSpan" id="kobo.' + pIdx + '.' + sIdx + '">' + txt + '</span>';
+    });
+    return "<" + tag + attrs + ">" + wrapped + "</" + tag + ">";
+  });
+}
 
+function convertToKepub(file, cb) {
+  if (!window.JSZip) { cb(file, file.name); return; }
+  var reader = new FileReader();
+  reader.onload = function(e) {
+    JSZip.loadAsync(e.target.result).then(function(zip) {
+      var tasks = [];
+      zip.forEach(function(relPath, entry) {
+        if (!entry.dir && /\.(xhtml|html|htm)$/i.test(relPath)) {
+          tasks.push(entry.async("string").then(function(txt) {
+            zip.file(relPath, addKoboSpans(txt));
+          }));
+        }
+      });
+      return Promise.all(tasks).then(function() {
+        return zip.generateAsync({ type: "blob", mimeType: "application/epub+zip", compression: "DEFLATE" });
+      });
+    }).then(function(blob) {
+      var kepubName = file.name.replace(/\.epub$/i, ".kepub.epub");
+      cb(blob, kepubName);
+    })["catch"](function() { cb(file, file.name); });
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function sendBlobToSupabase(blob, finalName) {
+  var st = document.getElementById("tx-status");
+  var code = makeCode();
+  var cleanName = finalName.replace(/[^a-zA-Z0-9._-]/g, "_");
   st.innerHTML = "Uploading " + cleanName + "...";
+
   var xhr = new XMLHttpRequest();
-  xhr.open("POST", SB_URL + "/storage/v1/object/" + BUCKET + "/" + path, true);
+  xhr.open("POST", SB_URL + "/storage/v1/object/" + BUCKET + "/" + code + "/" + cleanName, true);
   xhr.setRequestHeader("apikey", SB_KEY);
   xhr.setRequestHeader("Authorization", "Bearer " + SB_KEY);
-  xhr.setRequestHeader("Content-Type", file.type || "application/epub+zip");
+  xhr.setRequestHeader("Content-Type", "application/epub+zip");
   xhr.onreadystatechange = function() {
     if (xhr.readyState === 4) {
       if (xhr.status >= 200 && xhr.status < 300) {
-        st.innerHTML = "Ready! File uploaded.";
+        st.innerHTML = "Ready! Uploaded as <strong>" + cleanName + "</strong>";
         document.getElementById("generated-code").innerHTML = code;
         document.getElementById("tx-code-box").style.display = "block";
       } else {
@@ -78,7 +121,20 @@ function uploadBook() {
       }
     }
   };
-  xhr.send(file);
+  xhr.send(blob);
+}
+
+function uploadBook() {
+  var inp = document.getElementById("book-file"), st = document.getElementById("tx-status");
+  if (!inp.files || !inp.files[0]) { st.innerHTML = "Pick a file first!"; return; }
+  var file = inp.files[0];
+  var doKepub = document.getElementById("kepub-opt").checked && /\.epub$/i.test(file.name) && !/\.kepub\.epub$/i.test(file.name);
+  if (doKepub) {
+    st.innerHTML = "Converting to .kepub.epub...";
+    convertToKepub(file, sendBlobToSupabase);
+  } else {
+    sendBlobToSupabase(file, file.name);
+  }
 }
 
 function fetchBook() {
@@ -93,18 +149,14 @@ function fetchBook() {
   xhr.setRequestHeader("Authorization", "Bearer " + SB_KEY);
   xhr.setRequestHeader("Content-Type", "application/json");
   xhr.onreadystatechange = function() {
-    if (xhr.readyState === 4) {
-      if (xhr.status === 200) {
-        try {
-          var files = JSON.parse(xhr.responseText);
-          if (!files || files.length === 0) { st.innerHTML = "No book found for code " + code + "."; return; }
-          var fname = files[0].name;
-          var dlUrl = SB_URL + "/storage/v1/object/public/" + BUCKET + "/" + code + "/" + encodeURIComponent(fname);
-          st.innerHTML = "<strong>FOUND:</strong> " + fname + "<br><br><a href='" + dlUrl + "'><button class='btn'>TAP HERE TO DOWNLOAD TO KOBO</button></a>";
-        } catch (e) { st.innerHTML = "Error reading file list."; }
-      } else {
-        st.innerHTML = "Lookup failed (" + xhr.status + ").";
-      }
+    if (xhr.readyState === 4 && xhr.status === 200) {
+      try {
+        var files = JSON.parse(xhr.responseText);
+        if (!files || files.length === 0) { st.innerHTML = "No book found for code " + code + "."; return; }
+        var fname = files[0].name;
+        var dlUrl = SB_URL + "/storage/v1/object/public/" + BUCKET + "/" + code + "/" + encodeURIComponent(fname);
+        st.innerHTML = "<strong>FOUND:</strong> " + fname + "<br><br><a href='" + dlUrl + "'><button class='btn'>TAP HERE TO DOWNLOAD TO KOBO</button></a>";
+      } catch (e) { st.innerHTML = "Error reading file list."; }
     }
   };
   xhr.send(JSON.stringify({ prefix: code + "/", limit: 1 }));
