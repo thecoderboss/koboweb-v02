@@ -49,8 +49,8 @@
 
 <div class="box">
   <strong>AI CORE REBOOT (Prestige):</strong><br>
-  <span style="font-size:12px;">Reset scrap &amp; rigs at <strong>250,000 SCRAP</strong> to earn +1 AI CORE (+50% permanent output each).</span><br>
-  <button class="btn-dark" style="margin-top:5px;" onclick="prestigeReboot()">[ REBOOT FOR AI CORE ]</button>
+  <span style="font-size:12px;">Reset scrap &amp; rigs at <strong>250,000+ SCRAP</strong> to earn +1 AI CORE (+50% permanent output each).</span><br>
+  <button class="btn-dark" style="margin-top:5px;" onclick="prestigeReboot()">[ REBOOT FOR AI CORE (<span id="prestige-cost">250000</span>) ]</button>
 </div>
 
 <div class="box">
@@ -256,6 +256,7 @@ function drawUI() {
   document.getElementById("core-val").innerHTML = state.cores;
   document.getElementById("core-mult-val").innerHTML = getCoreMult().toFixed(1);
   document.getElementById("tap-val").innerHTML = getTapPower();
+  document.getElementById("prestige-cost").innerHTML = prestigeCost();
 
   var rHtml = "";
   for (var i = 0; i < RIG_DEFS.length; i++) {
