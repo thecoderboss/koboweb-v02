@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>2048 // E-Ink Edition</title>
+<style>
+  body { font-family: monospace; background: #fff; color: #000; margin: 10px; }
+  .box { border: 2px solid #000; padding: 8px; margin-bottom: 8px; }
+  .act-btn { font-family: monospace; font-size: 14px; font-weight: bold; background: #000; color: #fff; border: 2px solid #000; padding: 10px 14px; margin: 3px; }
+  .card-btn { font-family: monospace; font-size: 13px; font-weight: bold; background: #fff; color: #000; border: 2px solid #000; padding: 8px 10px; margin: 3px; }
+  .grid-table { margin: 6px auto; border-collapse: collapse; }
+  .tile { width: 62px; height: 54px; border: 2px solid #000; text-align: center; font-size: 17px; font-weight: bold; background: #fff; color: #000; }
+  .tile-low { background: #eee; }
+  .tile-high { background: #000; color: #fff; }
+</style>
+</head>
+<body>
+<div class="box">
+  <strong>[CARTRIDGE: 2048]</strong> | <a href="index.html" style="color:#000;">&lt; Back to Koboweb - v02</a>
+</div>
+
+<div class="box">
+  <strong>SCORE:</strong> <span id="score-val">0</span> | <strong>BEST:</strong> <span id="best-val">0</span>
+  <div id="turn-log" style="border-top:1px dashed #000; padding-top:5px; margin-top:5px; font-size:12px;">Combine matching numbers to reach 2048!</div>
+</div>
+
+<div class="box">
+  <table class="grid-table" id="board-tbl"></table>
+  <div style="text-align:center; margin-top:8px; border-top:1px solid #000; padding-top:8px;">
+    <div><button class="act-btn" onclick="moveDir('UP')">[ ▲ UP ]</button></div>
+    <div>
+      <button class="act-btn" onclick="moveDir('LEFT')">[ ◄ LEFT ]</button>
+      <button class="act-btn" onclick="moveDir('DOWN')">[ ▼ DOWN ]</button>
+      <button class="act-btn" onclick="moveDir('RIGHT')">[ ► RIGHT ]</button>
+    </div>
+    <div style="margin-top:6px;">
+      <button class="card-btn" onclick="start2048()">NEW GAME</button>
+    </div>
+  </div>
+</div>
+
+<script>
+var grid = [], score = 0, best = 0, gameOver = false, won2048 = false;
+
+try { best = parseInt(localStorage.getItem("koboweb_2048_best"), 10) || 0; } catch (e) {}
+
+function setLog(msg) { document.getElementById("turn-log").innerHTML = msg; }
+
+function start2048() {
+  grid = [[0,0,0,0],[0,0,0,0],[0,0,0,0],[0,0,0,0]];
+  score = 0; gameOver = false; won2048 = false;
+  addTile(); addTile();
+  setLog("Use the directional buttons to slide and merge tiles.");
+  render2048();
+}
+
+function addTile() {
+  var empty = [];
+  for (var r = 0; r < 4; r++) {
+    for (var c = 0; c < 4; c++) {
+      if (grid[r][c] === 0) empty.push({ r: r, c: c });
+    }
+  }
+  if (empty.length === 0) return;
+  var pick = empty[Math.floor(Math.random() * empty.length)];
+  grid[pick.r][pick.c] = Math.random() < 0.9 ? 2 : 4;
+}
+
+function slideRow(row) {
+  var arr = [], i;
+  for (i = 0; i < 4; i++) { if (row[i] !== 0) arr.push(row[i]); }
+  for (i = 0; i < arr.length - 1; i++) {
+    if (arr[i] === arr[i + 1]) {
+      arr[i] *= 2;
+      score += arr[i];
+      if (arr[i] === 2048 && !won2048) {
+        won2048 = true;
+        setLog("<strong>2048 REACHED!</strong> Keep playing for a higher score!");
+      }
+      arr.splice(i + 1, 1);
+    }
+  }
+  while (arr.length < 4) arr.push(0);
+  return arr;
+}
+
+function moveDir(dir) {
+  if (gameOver) return;
+  var oldStr = JSON.stringify(grid);
+  var r, c, line;
+
+  if (dir === "LEFT") {
+    for (r = 0; r < 4; r++) grid[r] = slideRow(grid[r]);
+  } else if (dir === "RIGHT") {
+    for (r = 0; r < 4; r++) grid[r] = slideRow(grid[r].slice().reverse()).reverse();
+  } else if (dir === "UP") {
+    for (c = 0; c < 4; c++) {
+      line = [grid[0][c], grid[1][c], grid[2][c], grid[3][c]];
+      line = slideRow(line);
+      for (r = 0; r < 4; r++) grid[r][c] = line[r];
+    }
+  } else if (dir === "DOWN") {
+    for (c = 0; c < 4; c++) {
+      line = [grid[3][c], grid[2][c], grid[1][c], grid[0][c]];
+      line = slideRow(line);
+      for (r = 0; r < 4; r++) grid[3 - r][c] = line[r];
+    }
+  }
+
+  if (JSON.stringify(grid) !== oldStr) {
+    addTile();
+    if (score > best) {
+      best = score;
+      try { localStorage.setItem("koboweb_2048_best", best); } catch (e) {}
+    }
+    if (!canMove()) {
+      gameOver = true;
+      setLog("<strong>NO MOVES LEFT — GAME OVER!</strong> Final Score: " + score);
+    }
+    render2048();
+  }
+}
+
+function canMove() {
+  for (var r = 0; r < 4; r++) {
+    for (var c = 0; c < 4; c++) {
+      if (grid[r][c] === 0) return true;
+      if (c < 3 && grid[r][c] === grid[r][c + 1]) return true;
+      if (r < 3 && grid[r][c] === grid[r + 1][c]) return true;
+    }
+  }
+  return false;
+}
+
+function render2048() {
+  document.getElementById("score-val").innerHTML = score;
+  document.getElementById("best-val").innerHTML = best;
+  var tbl = document.getElementById("board-tbl");
+  tbl.innerHTML = "";
+  for (var r = 0; r < 4; r++) {
+    var tr = document.createElement("tr");
+    for (var c = 0; c < 4; c++) {
+      var td = document.createElement("td");
+      var val = grid[r][c];
+      td.className = "tile";
+      if (val >= 128) td.className += " tile-high";
+      else if (val >= 8) td.className += " tile-low";
+      td.innerHTML = val === 0 ? "&nbsp;" : val;
+      tr.appendChild(td);
+    }
+    tbl.appendChild(tr);
+  }
+}
+
+start2048();
+</script>
+</body>
+</html>
