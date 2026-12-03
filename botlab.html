@@ -86,8 +86,10 @@ var state = {
   rigs: new Array(0, 0, 0, 0, 0),
   bots: new Array(false, false, false, false),
   cores: 0,
+  googolUnlocked: false,
   lastSeen: Date.now()
 };
+
 
 function setLog(html) { document.getElementById("log-box").innerHTML = html; }
 
@@ -104,7 +106,8 @@ function getCoreMult() {
 }
 
 function getTotalMult() {
-  return getBotMult() * getCoreMult();
+  var omega = state.googolUnlocked ? 100 : 1;
+  return getBotMult() * getCoreMult() * omega;
 }
 
 function getBaseRate() {
@@ -226,8 +229,25 @@ function prestigeReboot() {
   drawUI();
 }
 
+function checkGoogol() {
+  if (!state.googolUnlocked && state.scrap >= 1e100) {
+    state.googolUnlocked = true;
+    setLog(
+      "<strong>[!!! ANOMALY: 1.00e+100 SCRAP — 1 GOOGOL REACHED !!!]</strong><br>" +
+      "<strong>thecoderbossGPT:</strong> Impossible... the integer limit is bending.<br>" +
+      "<strong>idkGPT:</strong> bro go read a book how long did you leave this running<br>" +
+      "<strong>shadowGPT:</strong> YAYYYYY ONE GOOGOL SCRAP!! YOU BROKE THE UNIVERSE!!<br>" +
+      "<strong>celiaseesallGPT:</strong> Even in the dark, I did not foresee 10^100...<br>" +
+      "<strong>[SECRET UNLOCKED: x100 OMEGA OVERCLOCK ACTIVE!]</strong>"
+    );
+    saveLocal();
+  }
+}
+
+
 function drawUI() {
-  document.getElementById("scrap-val").innerHTML = state.scrap;
+  checkGoogol();
+  document.getElementById("scrap-val").innerHTML = state.scrap >= 1e12 ? state.scrap.toExponential(2) : state.scrap;
   document.getElementById("rate-val").innerHTML = getRate();
   document.getElementById("mult-val").innerHTML = getBotMult().toFixed(1);
   document.getElementById("core-val").innerHTML = state.cores;
