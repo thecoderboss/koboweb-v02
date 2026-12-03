@@ -37,7 +37,7 @@
 <div class="box">
   <strong>2. ON YOUR COMPUTER (SEND BOOK):</strong><br>
   <span style="font-size:12px;">Select an .epub, .pdf, or .txt file to send to Kobo:</span><br><br>
-  <input type="file" id="book-file" accept=".epub,.pdf,.txt,.mobi"><br><br>
+  <input type="file" id="book-file" accept=".epub,.kepub.epub,.flepup,.mobi,.pdf,.txt,.html,.htm,.rtf,.cbz,.cbr,.jpg,.jpeg,.gif,.png,.bmp,.tiff,.tif" multiple><br><br>
   <label style="font-size:12px; font-weight:bold;">
     <input type="checkbox" id="kepub-opt" checked> Auto-Convert .epub &rarr; .kepub.epub (Unlocks Kobo Stats &amp; Fast Page Turns)
   </label><br>
@@ -99,41 +99,51 @@ function convertToKepub(file, cb) {
   reader.readAsArrayBuffer(file);
 }
 
-function sendBlobToSupabase(blob, finalName) {
-  var st = document.getElementById("tx-status");
-  var code = makeCode();
+function sendBlobToSupabase(blob, finalName, code, doneCb) {
   var cleanName = finalName.replace(/[^a-zA-Z0-9._-]/g, "_");
-  st.innerHTML = "Uploading " + cleanName + "...";
-
   var xhr = new XMLHttpRequest();
   xhr.open("POST", SB_URL + "/storage/v1/object/" + BUCKET + "/" + code + "/" + cleanName, true);
   xhr.setRequestHeader("apikey", SB_KEY);
   xhr.setRequestHeader("Authorization", "Bearer " + SB_KEY);
   xhr.setRequestHeader("Content-Type", "application/epub+zip");
   xhr.onreadystatechange = function() {
-    if (xhr.readyState === 4) {
-      if (xhr.status >= 200 && xhr.status < 300) {
-        st.innerHTML = "Ready! Uploaded as <strong>" + cleanName + "</strong>";
-        document.getElementById("generated-code").innerHTML = code;
-        document.getElementById("tx-code-box").style.display = "block";
-      } else {
-        st.innerHTML = "Upload failed (" + xhr.status + "). Check bucket policy!";
-      }
-    }
+    if (xhr.readyState === 4) doneCb(xhr.status >= 200 && xhr.status < 300, cleanName);
   };
   xhr.send(blob);
 }
 
 function uploadBook() {
   var inp = document.getElementById("book-file"), st = document.getElementById("tx-status");
-  if (!inp.files || !inp.files[0]) { st.innerHTML = "Pick a file first!"; return; }
-  var file = inp.files[0];
-  var doKepub = document.getElementById("kepub-opt").checked && /\.epub$/i.test(file.name) && !/\.kepub\.epub$/i.test(file.name);
-  if (doKepub) {
-    st.innerHTML = "Converting to .kepub.epub...";
-    convertToKepub(file, sendBlobToSupabase);
-  } else {
-    sendBlobToSupabase(file, file.name);
+  if (!inp.files || inp.files.length === 0) { st.innerHTML = "Pick at least one file first!"; return; }
+  var files = inp.files, total = files.length, done = 0, okCount = 0;
+  var code = makeCode();
+  var wantKepub = document.getElementById("kepub-opt").checked;
+  document.getElementById("tx-code-box").style.display = "none";
+  st.innerHTML = "Processing 0/" + total + " file(s)...";
+
+  function onOneDone(ok) {
+    done++; if (ok) okCount++;
+    st.innerHTML = "Uploaded " + okCount + "/" + total + " file(s)...";
+    if (done === total) {
+      if (okCount > 0) {
+        st.innerHTML = "Ready! <strong>" + okCount + " book(s)</strong> uploaded under 1 code:";
+        document.getElementById("generated-code").innerHTML = code;
+        document.getElementById("tx-code-box").style.display = "block";
+      } else {
+        st.innerHTML = "Upload failed. Check bucket policy!";
+      }
+    }
+  }
+
+  for (var i = 0; i < total; i++) {
+    (function(file) {
+      var isEpub = /\.epub$/i.test(file.name) && !/\.kepub\.epub$/i.test(file.name);
+      if (wantKepub && isEpub) {
+        convertToKepub(file, function(blob, kName) { sendBlobToSupabase(blob, kName, code, onOneDone); });
+      } else {
+        sendBlobToSupabase(file, file.name, code, onOneDone);
+      }
+    })(files[i]);
   }
 }
 
@@ -152,14 +162,18 @@ function fetchBook() {
     if (xhr.readyState === 4 && xhr.status === 200) {
       try {
         var files = JSON.parse(xhr.responseText);
-        if (!files || files.length === 0) { st.innerHTML = "No book found for code " + code + "."; return; }
-        var fname = files[0].name;
-        var dlUrl = SB_URL + "/storage/v1/object/public/" + BUCKET + "/" + code + "/" + encodeURIComponent(fname);
-        st.innerHTML = "<strong>FOUND:</strong> " + fname + "<br><br><a href='" + dlUrl + "'><button class='btn'>TAP HERE TO DOWNLOAD TO KOBO</button></a>";
+        if (!files || files.length === 0) { st.innerHTML = "No books found for code " + code + "."; return; }
+        var html = "<strong>FOUND " + files.length + " BOOK(S):</strong><br>";
+        for (var i = 0; i < files.length; i++) {
+          var fname = files[i].name;
+          var dlUrl = SB_URL + "/storage/v1/object/public/" + BUCKET + "/" + code + "/" + encodeURIComponent(fname);
+          html += "<div style='margin-top:8px;'><a href='" + dlUrl + "'><button class='btn'>DOWNLOAD: " + fname + "</button></a></div>";
+        }
+        st.innerHTML = html;
       } catch (e) { st.innerHTML = "Error reading file list."; }
     }
   };
-  xhr.send(JSON.stringify({ prefix: code + "/", limit: 1 }));
+  xhr.send(JSON.stringify({ prefix: code + "/", limit: 50 }));
 }
 </script>
 </body>
