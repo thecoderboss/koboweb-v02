@@ -25,7 +25,7 @@
   <div style="text-align:center; font-size:12px;">
     <strong>RATE:</strong> <span id="rate-val">0</span>/sec |
     <strong>BOT BONUS:</strong> x<span id="mult-val">1.0</span> |
-    <strong>PRESTIGE:</strong> <span id="core-val">0</span> CORES
+    <strong>CORES:</strong> <span id="core-val">0</span> (x<span id="core-mult-val">1.0</span>)
   </div>
   <div style="text-align:center; margin-top:8px;">
     <button class="btn-dark" onclick="salvageTap()">[ + SALVAGE SCRAP (+<span id="tap-val">1</span>) ]</button>
@@ -91,12 +91,20 @@ var state = {
 
 function setLog(html) { document.getElementById("log-box").innerHTML = html; }
 
-function getMult() {
-  var m = 1.0 + (state.cores * 0.5);
+function getBotMult() {
+  var m = 1.0;
   for (var i = 0; i < BOT_DEFS.length; i++) {
     if (state.bots[i]) m += BOT_DEFS[i].mult;
   }
   return m;
+}
+
+function getCoreMult() {
+  return 1.0 + (state.cores * 0.5);
+}
+
+function getTotalMult() {
+  return getBotMult() * getCoreMult();
 }
 
 function getBaseRate() {
@@ -108,12 +116,13 @@ function getBaseRate() {
 }
 
 function getRate() {
-  return Math.floor(getBaseRate() * getMult());
+  return Math.floor(getBaseRate() * getTotalMult());
 }
 
 function getTapPower() {
-  return Math.max(1, Math.floor((1 + Math.floor(getBaseRate() * 0.04)) * getMult()));
+  return Math.max(1, Math.floor((1 + Math.floor(getBaseRate() * 0.04)) * getTotalMult()));
 }
+
 
 function rigCost(idx) {
   return Math.floor(RIG_DEFS[idx].baseCost * Math.pow(1.28, state.rigs[idx] || 0));
@@ -220,8 +229,9 @@ function prestigeReboot() {
 function drawUI() {
   document.getElementById("scrap-val").innerHTML = state.scrap;
   document.getElementById("rate-val").innerHTML = getRate();
-  document.getElementById("mult-val").innerHTML = getMult().toFixed(1);
+  document.getElementById("mult-val").innerHTML = getBotMult().toFixed(1);
   document.getElementById("core-val").innerHTML = state.cores;
+  document.getElementById("core-mult-val").innerHTML = getCoreMult().toFixed(1);
   document.getElementById("tap-val").innerHTML = getTapPower();
 
   var rHtml = "";
