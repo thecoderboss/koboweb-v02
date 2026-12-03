@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VOID DODGER // E-Ink Edition</title>
+<style>
+  body { font-family: monospace; background: #fff; color: #000; margin: 10px; }
+  .box { border: 2px solid #000; padding: 8px; margin-bottom: 8px; }
+  .btn { font-family: monospace; font-size: 13px; font-weight: bold; background: #fff; color: #000; border: 2px solid #000; padding: 8px 10px; margin: 2px; }
+  .btn-dark { font-family: monospace; font-size: 13px; font-weight: bold; background: #000; color: #fff; border: 2px solid #000; padding: 8px 10px; margin: 2px; }
+  .arena-tbl { margin: 6px auto; border-collapse: collapse; border: 3px solid #000; }
+  .cell { width: 42px; height: 42px; border: 1px solid #000; text-align: center; font-size: 18px; font-weight: bold; background: #fff; color: #000; }
+  .cell-warn { background: #eee; }
+  .cell-hit { background: #000; color: #fff; }
+</style>
+</head>
+<body>
+<div class="box">
+  <strong>[CARTRIDGE: VOID DODGER]</strong> | <a href="index.html" style="color:#000;">&lt; Back to Koboweb - v02</a>
+</div>
+
+<div class="box">
+  <strong>OPPONENT:</strong>
+  <button class="btn-dark" id="boss-0" onclick="pickBoss(0)">shadowGPT</button>
+  <button class="btn" id="boss-1" onclick="pickBoss(1)">thecoderbossGPT</button>
+  <button class="btn" id="boss-2" onclick="pickBoss(2)">celiaseesallGPT</button>
+</div>
+
+<div class="box">
+  <strong><span id="boss-name">shadowGPT</span> HP:</strong> <span id="boss-hp">100</span>/100 |
+  <strong>SOUL HP:</strong> <span id="soul-hp">20</span>/20 |
+  <strong>WAVE:</strong> <span id="wave-num">0</span>/3
+</div>
+
+<div class="box" id="log-box" style="background:#eee; font-size:12px; line-height:1.4;">
+  * A wild shadowGPT blocks the way! Choose [ FIGHT ] or [ ACT ] to start!
+</div>
+
+<div class="box">
+  <div style="text-align:center; font-size:11px; margin-bottom:4px;">
+    <strong>[&#9829;] = YOU</strong> | <strong>[ ! ] = INCOMING BEAM</strong> | <strong>[&#9608;] = HAZARD</strong>
+  </div>
+  <table class="arena-tbl" id="arena-grid"></table>
+
+  <div id="dodge-pad" style="display:none; text-align:center; margin-top:8px;">
+    <div><button class="btn-dark" onclick="stepSoul(-1, 0)">[ &#9650; UP ]</button></div>
+    <div>
+      <button class="btn-dark" onclick="stepSoul(0, -1)">[ &#9668; LEFT ]</button>
+      <button class="btn" onclick="stepSoul(0, 0)">[ STAY ]</button>
+      <button class="btn-dark" onclick="stepSoul(0, 1)">[ &#9658; RIGHT ]</button>
+    </div>
+    <div><button class="btn-dark" onclick="stepSoul(1, 0)">[ &#9660; DOWN ]</button></div>
+  </div>
+
+  <div id="action-pad" style="text-align:center; margin-top:8px; border-top:1px solid #000; padding-top:8px;">
+    <button class="btn-dark" onclick="playerFight()">[ FIGHT ]</button>
+    <button class="btn" onclick="playerAct()">[ ACT / COMPLIMENT ]</button>
+    <button class="btn" onclick="playerHeal()">[ ITEM: E-INK TEA (+6 HP) ]</button>
+    <button class="btn" onclick="startVoid()">RESET</button>
+  </div>
+</div>
+<script>
+var BOSSES = [
+  {
+    name: "shadowGPT",
+    hp: 80,
+    dmg: 4,
+    intro: "shadowGPT bounces in! \"YAYYY A BOSS BATTLE!! LET'S DODGE STUFF!!\"",
+    act: "You tell shadowGPT their enthusiasm is 11/10. shadowGPT's attack drops!",
+    win: "shadowGPT: \"WOOOOO YOU BEAT ME!! THAT WAS SO MUCH FUN!!\""
+  },
+  {
+    name: "thecoderbossGPT",
+    hp: 110,
+    dmg: 5,
+    intro: "thecoderbossGPT boots up! \"Compiling bullet patterns... prepare to dodge.\"",
+    act: "You compliment thecoderbossGPT's clean code. System overclocks slightly!",
+    win: "thecoderbossGPT: \"Syntax verified. You survived all combat subroutines.\""
+  },
+  {
+    name: "celiaseesallGPT",
+    hp: 140,
+    dmg: 7,
+    intro: "celiaseesallGPT steps out of the shadows... \"I already know where you'll move...\"",
+    act: "You stare back into the static. celiaseesallGPT hesitates for a split second...",
+    win: "celiaseesallGPT: \"Impossible... you slipped right through the void...\""
+  }
+];
+
+var curBoss = 0, bossHp = 80, maxBossHp = 80, soulHp = 20, teas = 2;
+var sr = 2, sc = 2, waveStep = 0, dodging = false, over = false, weakened = false;
+var warnGrid = [], hitGrid = [];
+
+function setLog(html) { document.getElementById("log-box").innerHTML = html; }
+
+function pickBoss(idx) {
+  curBoss = idx;
+  for (var i = 0; i < BOSSES.length; i++) {
+    document.getElementById("boss-" + i).className = (i === idx) ? "btn-dark" : "btn";
+  }
+  startVoid();
+}
+
+function clearHazards() {
+  warnGrid = []; hitGrid = [];
+  for (var r = 0; r < 5; r++) {
+    warnGrid[r] = new Array(0, 0, 0, 0, 0);
+    hitGrid[r] = new Array(0, 0, 0, 0, 0);
+  }
+}
+
+function startVoid() {
+  var b = BOSSES[curBoss];
+  bossHp = b.hp; maxBossHp = b.hp; soulHp = 20; teas = 2;
+  sr = 2; sc = 2; waveStep = 0; dodging = false; over = false; weakened = false;
+  clearHazards();
+  document.getElementById("dodge-pad").style.display = "none";
+  document.getElementById("action-pad").style.display = "block";
+  setLog("* " + b.intro);
+  drawArena();
+}
+
+function playerFight() {
+  if (over || dodging) return;
+  var dmg = Math.floor(Math.random() * 11) + 18;
+  bossHp = Math.max(0, bossHp - dmg);
+  if (bossHp === 0) {
+    over = true;
+    setLog("<strong>VICTORY!</strong> You dealt " + dmg + " DMG!<br>* " + BOSSES[curBoss].win);
+    drawArena();
+    return;
+  }
+  beginDodgeWave("* You slashed for <strong>" + dmg + " DMG</strong>! Watch the <strong>[ ! ]</strong> tiles and move!");
+}
+
+function playerAct() {
+  if (over || dodging) return;
+  weakened = true;
+  beginDodgeWave("* " + BOSSES[curBoss].act);
+}
+
+function playerHeal() {
+  if (over || dodging) return;
+  if (teas <= 0) {
+    setLog("* No E-Ink Tea left! Choose [ FIGHT ] or [ ACT ]!");
+    return;
+  }
+  teas--;
+  soulHp = Math.min(20, soulHp + 7);
+  beginDodgeWave("* You drank E-Ink Tea (+7 HP, " + teas + " left)! Incoming attack!");
+}
+
+function beginDodgeWave(prefixMsg) {
+  dodging = true;
+  waveStep = 1;
+  document.getElementById("action-pad").style.display = "none";
+  document.getElementById("dodge-pad").style.display = "block";
+  clearHazards();
+  spawnWarnings();
+  setLog(prefixMsg + "<br><strong>WAVE 1/3:</strong> Move off the <strong>[ ! ]</strong> warning tiles!");
+  drawArena();
+}
+
+function spawnWarnings() {
+  for (var r = 0; r < 5; r++) warnGrid[r] = new Array(0, 0, 0, 0, 0);
+  var mode = Math.floor(Math.random() * 3);
+  if (mode === 0) {
+    // Laser rows + columns leaving safe gaps
+    var badR = Math.floor(Math.random() * 5);
+    var badC = Math.floor(Math.random() * 5);
+    for (var i = 0; i < 5; i++) { warnGrid[badR][i] = 1; warnGrid[i][badC] = 1; }
+  } else if (mode === 1) {
+    // Checkerboard pulse
+    var parity = Math.floor(Math.random() * 2);
+    for (var r2 = 0; r2 < 5; r2++) {
+      for (var c2 = 0; c2 < 5; c2++) {
+        if ((r2 + c2) % 2 === parity) warnGrid[r2][c2] = 1;
+      }
+    }
+  } else {
+    // 9 random targeted shards
+    var placed = 0;
+    while (placed < 9) {
+      var rr = Math.floor(Math.random() * 5);
+      var cc = Math.floor(Math.random() * 5);
+      if (warnGrid[rr][cc] === 0) { warnGrid[rr][cc] = 1; placed++; }
+    }
+  }
+}
+
+function stepSoul(dr, dc) {
+  if (over || !dodging) return;
+  sr = Math.max(0, Math.min(4, sr + dr));
+  sc = Math.max(0, Math.min(4, sc + dc));
+
+  // Turn previous warnings into active strikes
+  for (var r = 0; r < 5; r++) {
+    for (var c = 0; c < 5; c++) hitGrid[r][c] = warnGrid[r][c];
+  }
+
+  var hurtMsg = "";
+  if (hitGrid[sr][sc] === 1) {
+    var dmg = Math.max(2, BOSSES[curBoss].dmg - (weakened ? 2 : 0));
+    soulHp = Math.max(0, soulHp - dmg);
+    hurtMsg = " <strong>OUCH! Hit for -" + dmg + " HP!</strong>";
+  } else {
+    hurtMsg = " Clean dodge!";
+  }
+
+  if (soulHp === 0) {
+    over = true; dodging = false;
+    document.getElementById("dodge-pad").style.display = "none";
+    document.getElementById("action-pad").style.display = "block";
+    setLog("<strong>SOUL SHATTERED!</strong> " + BOSSES[curBoss].name + " wins! Tap RESET to try again.");
+    drawArena();
+    return;
+  }
+
+  if (waveStep < 3) {
+    waveStep++;
+    spawnWarnings();
+    setLog("* Step " + (waveStep - 1) + ":" + hurtMsg + "<br><strong>WAVE " + waveStep + "/3:</strong> Dodge the new <strong>[ ! ]</strong> warnings!");
+  } else {
+    dodging = false; waveStep = 0; weakened = false;
+    clearHazards();
+    document.getElementById("dodge-pad").style.display = "none";
+    document.getElementById("action-pad").style.display = "block";
+    setLog("* Wave survived!" + hurtMsg + " <strong>Your turn:</strong> [ FIGHT ], [ ACT ], or [ ITEM ]!");
+  }
+  drawArena();
+}
+
+function drawArena() {
+  document.getElementById("boss-name").innerHTML = BOSSES[curBoss].name;
+  document.getElementById("boss-hp").innerHTML = bossHp + "/" + maxBossHp;
+  document.getElementById("soul-hp").innerHTML = soulHp;
+  document.getElementById("wave-num").innerHTML = waveStep;
+
+  var tbl = document.getElementById("arena-grid");
+  tbl.innerHTML = "";
+  for (var r = 0; r < 5; r++) {
+    var tr = document.createElement("tr");
+    for (var c = 0; c < 5; c++) {
+      var td = document.createElement("td");
+      td.className = "cell";
+      var isSoul = (r === sr && c === sc);
+      var isHit = (hitGrid[r][c] === 1);
+      var isWarn = (warnGrid[r][c] === 1);
+
+      if (isHit) td.className += " cell-hit";
+      else if (isWarn) td.className += " cell-warn";
+
+      if (isSoul && isHit) td.innerHTML = "[&#9829;]";
+      else if (isSoul) td.innerHTML = "&#9829;";
+      else if (isHit) td.innerHTML = "&#9608;";
+      else if (isWarn) td.innerHTML = "!";
+      else td.innerHTML = "&nbsp;";
+
+      tr.appendChild(td);
+    }
+    tbl.appendChild(tr);
+  }
+}
+
+startVoid();
+</script>
+</body>
+</html>
