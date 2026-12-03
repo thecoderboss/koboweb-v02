@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KOBOWEB // LIQUID SORT</title>
+<style>
+  body { font-family: monospace; background: #fff; color: #000; margin: 10px; }
+  .box { border: 2px solid #000; padding: 8px; margin-bottom: 10px; }
+  .vials-wrap { text-align: center; margin: 10px 0; }
+  .vial { display: inline-block; width: 58px; border: 2px solid #000; border-top: none; margin: 6px 5px; padding: 3px; vertical-align: bottom; background: #fff; cursor: pointer; }
+  .vial-sel { border-width: 4px; background: #eee; margin-bottom: 14px; }
+  .slot { height: 22px; line-height: 22px; border: 1px solid #000; margin-top: 3px; font-size: 11px; font-weight: bold; text-align: center; }
+  .slot-empty { border: 1px dashed #aaa; color: #fff; }
+  .btn { font-family: monospace; font-size: 12px; font-weight: bold; background: #fff; color: #000; border: 2px solid #000; padding: 7px 10px; margin: 3px; }
+  .btn-dark { font-family: monospace; font-size: 12px; font-weight: bold; background: #000; color: #fff; border: 2px solid #000; padding: 7px 10px; margin: 3px; }
+</style>
+</head>
+<body>
+
+<div class="box">
+  <strong>[GAME P9: E-INK LIQUID SORT]</strong> | <a href="games.html" style="color:#000;">&lt; Back to Game Cartridge Rack</a>
+</div>
+
+<div class="box">
+  <strong>LEVEL:</strong> <span id="lvl-num">1</span> | <strong>MOVES:</strong> <span id="move-cnt">0</span>
+  <div id="status-msg" style="margin-top:5px; font-size:12px;">Tap a vial to pick up top liquid, then tap another vial to pour!</div>
+</div>
+
+<div class="box vials-wrap" id="board"></div>
+
+<div class="box" style="text-align:center;">
+  <button class="btn" onclick="undoMove()">UNDO</button>
+  <button class="btn" id="extra-btn" onclick="addExtraVial()">+1 EMPTY VIAL</button>
+  <button class="btn" onclick="restartLevel()">RESTART</button>
+  <button class="btn-dark" id="next-btn" style="display:none;" onclick="nextLevel()">NEXT LEVEL &gt;</button>
+</div>
+
+<script>
+var LIQUIDS = [
+  { id: "A", label: "██ A ██", bg: "#000", fg: "#fff" },
+  { id: "B", label: "░░ B ░░", bg: "#eee", fg: "#000" },
+  { id: "C", label: "▓▓ C ▓▓", bg: "#999", fg: "#000" },
+  { id: "D", label: ":: D ::", bg: "#fff", fg: "#000" },
+  { id: "E", label: "// E //", bg: "#ccc", fg: "#000" },
+  { id: "F", label: "++ F ++", bg: "#444", fg: "#fff" }
+];
+var CAP = 4, level = 1, vials = [], initialVials = [], historyStack = [], selected = -1, moves = 0, usedExtra = false;
+
+try { var saved = parseInt(localStorage.getItem("kobo_sort_lvl"), 10); if (saved > 0) level = saved; } catch (e) {}
+
+function cloneVials(src) {
+  var out = [];
+  for (var i = 0; i < src.length; i++) out.push(src[i].slice());
+  return out;
+}
+
+function startLevel(lvl) {
+  level = lvl;
+  try { localStorage.setItem("kobo_sort_lvl", "" + level); } catch (e) {}
+  var numColors = Math.min(6, 3 + Math.floor((level - 1) / 2));
+  var pool = [];
+  for (var c = 0; c < numColors; c++) {
+    for (var k = 0; k < CAP; k++) pool.push(c);
+  }
+  for (var i = pool.length - 1; i > 0; i--) {
+    var j = Math.floor(Math.random() * (i + 1));
+    var t = pool[i]; pool[i] = pool[j]; pool[j] = t;
+  }
+  vials = [];
+  for (var v = 0; v < numColors; v++) vials.push(pool.slice(v * CAP, (v + 1) * CAP));
+  vials.push([]); vials.push([]);
+  initialVials = cloneVials(vials);
+  historyStack = []; selected = -1; moves = 0; usedExtra = false;
+  document.getElementById("next-btn").style.display = "none";
+  document.getElementById("extra-btn").style.display = "inline-block";
+  document.getElementById("status-msg").innerHTML = "Sort matching patterns into separate vials (" + numColors + " types).";
+  drawBoard();
+}
+
+function restartLevel() {
+  vials = cloneVials(initialVials);
+  historyStack = []; selected = -1; moves = 0; usedExtra = false;
+  document.getElementById("next-btn").style.display = "none";
+  document.getElementById("extra-btn").style.display = "inline-block";
+  document.getElementById("status-msg").innerHTML = "Level restarted!";
+  drawBoard();
+}
+
+function undoMove() {
+  if (historyStack.length === 0) return;
+  vials = historyStack.pop();
+  selected = -1; moves = Math.max(0, moves - 1);
+  drawBoard();
+}
+
+function addExtraVial() {
+  if (usedExtra) return;
+  usedExtra = true;
+  vials.push([]);
+  document.getElementById("extra-btn").style.display = "none";
+  document.getElementById("status-msg").innerHTML = "Added 1 bonus empty vial!";
+  drawBoard();
+}
+
+function canPour(from, to) {
+  if (from === to || vials[from].length === 0 || vials[to].length >= CAP) return false;
+  if (vials[to].length === 0) return true;
+  return vials[from][vials[from].length - 1] === vials[to][vials[to].length - 1];
+}
+
+function tapVial(idx) {
+  if (selected === -1) {
+    if (vials[idx].length === 0) return;
+    selected = idx;
+    drawBoard();
+    return;
+  }
+  if (selected === idx) { selected = -1; drawBoard(); return; }
+  if (canPour(selected, idx)) {
+    historyStack.push(cloneVials(vials));
+    var color = vials[selected][vials[selected].length - 1];
+    while (vials[selected].length > 0 && vials[selected][vials[selected].length - 1] === color && vials[toIndex(idx)].length < CAP) {
+      vials[idx].push(vials[selected].pop());
+    }
+    moves++; selected = -1;
+    checkWin();
+  } else {
+    selected = vials[idx].length > 0 ? idx : -1;
+    document.getElementById("status-msg").innerHTML = "Can only pour onto matching pattern or an empty vial!";
+  }
+  drawBoard();
+}
+
+function toIndex(i) { return i; }
+
+function checkWin() {
+  for (var i = 0; i < vials.length; i++) {
+    if (vials[i].length === 0) continue;
+    if (vials[i].length !== CAP) return;
+    var first = vials[i][0];
+    for (var j = 1; j < CAP; j++) if (vials[i][j] !== first) return;
+  }
+  document.getElementById("status-msg").innerHTML = "<strong>LEVEL " + level + " SOLVED IN " + moves + " MOVES!</strong>";
+  document.getElementById("next-btn").style.display = "inline-block";
+}
+
+function nextLevel() { startLevel(level + 1); }
+
+function drawBoard() {
+  document.getElementById("lvl-num").innerHTML = level;
+  document.getElementById("move-cnt").innerHTML = moves;
+  var board = document.getElementById("board"); board.innerHTML = "";
+  for (var i = 0; i < vials.length; i++) {
+    (function(idx) {
+      var div = document.createElement("div");
+      div.className = "vial" + (selected === idx ? " vial-sel" : "");
+      for (var slot = CAP - 1; slot >= 0; slot--) {
+        var row = document.createElement("div");
+        if (slot < vials[idx].length) {
+          var liq = LIQUIDS[vials[idx][slot]];
+          row.className = "slot";
+          row.style.background = liq.bg;
+          row.style.color = liq.fg;
+          row.innerHTML = liq.label;
+        } else {
+          row.className = "slot slot-empty";
+          row.innerHTML = ".";
+        }
+        div.appendChild(row);
+      }
+      div.onclick = function() { tapVial(idx); };
+      board.appendChild(div);
+    })(i);
+  }
+}
+
+startLevel(level);
+</script>
+</body>
+</html>
