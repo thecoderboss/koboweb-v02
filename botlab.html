@@ -16,7 +16,7 @@
 </head>
 <body>
 <div class="box">
-  <strong>[CARTRIDGE: BOT LAB]</strong> | <a href="index.html" style="color:#000;">&lt; Back to Koboweb - v02</a>
+  <strong>[CARTRIDGE: BOT LAB]</strong> <span id="googol-badge"></span> | <a href="index.html" style="color:#000;">&lt; Back to Koboweb - v02</a>
 </div>
 
 <div class="box">
@@ -247,6 +247,9 @@ function checkGoogol() {
 
 function drawUI() {
   checkGoogol();
+  document.getElementById("googol-badge").innerHTML = state.googolUnlocked
+  ? "<strong style='background:#000; color:#fff; padding:2px 5px;'>[&#9733; GOOGOL PILOT &#9733;]</strong>"
+  : "";
   document.getElementById("scrap-val").innerHTML = state.scrap >= 1e12 ? state.scrap.toExponential(2) : state.scrap;
   document.getElementById("rate-val").innerHTML = getRate();
   document.getElementById("mult-val").innerHTML = getBotMult().toFixed(1);
