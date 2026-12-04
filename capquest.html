@@ -45,7 +45,7 @@
 <script>
 // Legend: #=Wall, ==Cracked Block, ^=Spikes, *=Star Shard, F=Frog(High Jump), T=Tank(Blast), G=Ghost(Float), .=Air
 var KINGDOMS = [
-      {
+  {
     name: "KINGDOM 1: FROG MARSH",
     map: [
       "............",
@@ -53,7 +53,7 @@ var KINGDOMS = [
       "........###.",
       "..*.........",
       ".###...F....",
-      "......###...",
+      ".....###....",
       "..P..^.....*",
       "############"
     ]
@@ -62,12 +62,12 @@ var KINGDOMS = [
     name: "KINGDOM 2: IRON CITADEL",
     map: [
       "............",
-      ".......*....",
-      "......###...",
-      "..*...=.....",
-      ".###..=..T..",
-      "......=####.",
-      "..P.........*",
+      "........*...",
+      ".......###..",
+      "..*....=....",
+      ".###...=....",
+      ".....T.=###.",
+      "..P........*",
       "############"
     ]
   },
@@ -157,7 +157,7 @@ function jumpPip() {
     else break;
   }
   if (!moved) return;
-  for (var step = 0; step < 2; step++) {
+  for (var step = 0; step < 1; step++) {
     if (!isSolid(px + facing, py)) { px += facing; checkTile(); }
     else break;
   }
