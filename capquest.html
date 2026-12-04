@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KOBOWEB // CAP-QUEST 2D</title>
+<style>
+  body { font-family: monospace; background: #fff; color: #000; margin: 10px; }
+  .box { border: 2px solid #000; padding: 8px; margin-bottom: 8px; }
+  .grid { border: 2px solid #000; padding: 6px; background: #fff; text-align: center; font-size: 13px; line-height: 1.4; letter-spacing: 1px; margin: 6px 0; }
+  .btn { font-family: monospace; font-size: 13px; font-weight: bold; background: #fff; color: #000; border: 2px solid #000; padding: 8px 10px; margin: 3px; }
+  .btn-dark { font-family: monospace; font-size: 13px; font-weight: bold; background: #000; color: #fff; border: 2px solid #000; padding: 8px 10px; margin: 3px; }
+</style>
+</head>
+<body>
+
+<div class="box">
+  <strong>[GAME P10: CAP-QUEST 2D]</strong> | <a href="games.html" style="color:#000;">&lt; Back to Game Cartridge Rack</a>
+</div>
+
+<div class="box" id="hud-box">Loading Kingdom...</div>
+
+<div class="grid" id="map-view"></div>
+
+<div class="box" id="log-box" style="background:#eee; font-size:12px;">
+  * Help Pip &amp; Brim collect all 3 Star Shards [★] per Kingdom!
+</div>
+
+<div class="box" style="text-align:center;">
+  <div>
+    <button class="btn" onclick="movePip(-1, 0)">&lt; LEFT</button>
+    <button class="btn-dark" onclick="jumpPip()">JUMP / HIGH-JUMP</button>
+    <button class="btn" onclick="movePip(1, 0)">RIGHT &gt;</button>
+  </div>
+  <div style="margin-top:6px;">
+    <button class="btn-dark" onclick="throwHat()">THROW BRIM (CAPTURE)</button>
+    <button class="btn" onclick="usePower()">SPECIAL POWER</button>
+    <button class="btn" onclick="uncapture()">RELEASE FORM</button>
+  </div>
+  <div style="margin-top:6px; border-top:1px dashed #000; padding-top:6px;">
+    <button class="btn" onclick="loadKingdom(kIdx)">RESTART KINGDOM</button>
+  </div>
+</div>
+
+<script>
+// Legend: #=Wall, ==Cracked Block, ^=Spikes, *=Star Shard, F=Frog(High Jump), T=Tank(Blast), G=Ghost(Float), .=Air
+var KINGDOMS = [
+  {
+    name: "KINGDOM 1: FROG MARSH",
+    map: [
+      "............",
+      ".........*..",
+      "........###.",
+      "..*.........",
+      ".###....F...",
+      ".......###..",
+      "..P..^.....*",
+      "############"
+    ]
+  },
+  {
+    name: "KINGDOM 2: IRON CITADEL",
+    map: [
+      "............",
+      ".......*....",
+      "......###...",
+      "..*...=.....",
+      ".###..=..T..",
+      "......=####.",
+      "..P.........*",
+      "############"
+    ]
+  },
+  {
+    name: "KINGDOM 3: PHANTOM RUINS",
+    map: [
+      "............",
+      "....*.......",
+      "...###...G..",
+      "........###.",
+      ".*..........",
+      "###..^^^^..*",
+      ".P...#######",
+      "############"
+    ]
+  }
+];
+var kIdx = 0, grid = [], px = 1, py = 6, facing = 1, form = "PIP", stars = 0, totalStars = 0;
+
+function setLog(t) { document.getElementById("log-box").innerHTML = t; }
+
+function loadKingdom(idx) {
+  kIdx = idx % KINGDOMS.length;
+  var raw = KINGDOMS[kIdx].map;
+  grid = []; stars = 0; form = "PIP"; facing = 1;
+  for (var r = 0; r < raw.length; r++) {
+    var row = raw[r].split("");
+    for (var c = 0; c < row.length; c++) {
+      if (row[c] === "P") { px = c; py = r; row[c] = "."; }
+    }
+    grid.push(row);
+  }
+  setLog("* Entered <strong>" + KINGDOMS[kIdx].name + "</strong>! Collect 3 [★] Star Shards.");
+  applyGravity();
+  drawGame();
+}
+
+function isSolid(x, y) {
+  if (x < 0 || x >= 12 || y < 0 || y >= 8) return true;
+  var ch = grid[y][x];
+  return ch === "#" || ch === "=";
+}
+
+function checkTile() {
+  var ch = grid[py][px];
+  if (ch === "*") {
+    grid[py][px] = "."; stars++; totalStars++;
+    setLog("<strong>★ STAR SHARD COLLECTED! (" + stars + "/3)</strong>");
+    if (stars >= 3) {
+      setLog("<strong>KINGDOM CLEARED! Launching Airship to next world...</strong>");
+      setTimeout(function() { loadKingdom(kIdx + 1); }, 900);
+    }
+  } else if (ch === "^" && form !== "GHOST") {
+    setLog("Ouch! Hit spikes! Restarting Kingdom...");
+    setTimeout(function() { loadKingdom(kIdx); }, 600);
+  }
+}
+
+function applyGravity() {
+  if (form === "GHOST") return;
+  while (py + 1 < 8 && !isSolid(px, py + 1)) {
+    py++;
+    checkTile();
+  }
+}
+
+function movePip(dx, dy) {
+  facing = dx !== 0 ? dx : facing;
+  var nx = px + dx, ny = py + dy;
+  if (!isSolid(nx, ny)) {
+    px = nx; py = ny;
+    checkTile();
+    applyGravity();
+  } else if (dx !== 0 && !isSolid(nx, py - 1) && !isSolid(px, py - 1)) {
+    px = nx; py = py - 1;
+    checkTile();
+    applyGravity();
+  }
+  drawGame();
+}
+
+function jumpPip() {
+  var h = (form === "FROG") ? 3 : 1;
+  var moved = false;
+  for (var i = 0; i < h; i++) {
+    if (!isSolid(px, py - 1)) { py--; moved = true; checkTile(); }
+    else break;
+  }
+  if (!moved) return;
+  if (!isSolid(px + facing, py)) { px += facing; checkTile(); }
+  applyGravity();
+  drawGame();
+}
+
+function throwHat() {
+  var hx = px, hy = py;
+  for (var step = 1; step <= 4; step++) {
+    hx += facing;
+    if (isSolid(hx, hy)) { setLog("* Brim bounced off a wall!"); drawGame(); return; }
+    var target = grid[hy][hx];
+    if (target === "*") {
+      grid[hy][hx] = "."; stars++; totalStars++;
+      setLog("* Brim snagged a <strong>★ STAR SHARD (" + stars + "/3)</strong> from afar!");
+      if (stars >= 3) setTimeout(function() { loadKingdom(kIdx + 1); }, 900);
+      drawGame(); return;
+    }
+    if (target === "F" || target === "T" || target === "G") {
+      grid[hy][hx] = ".";
+      form = target === "F" ? "FROG" : (target === "T" ? "TANK" : "GHOST");
+      px = hx; py = hy;
+      var powerTip = form === "FROG" ? "SUPER HIGH-JUMP (3 tiles)!" : (form === "TANK" ? "SPECIAL POWER blasts [=] cracked walls!" : "GHOST FLOAT (immune to spikes & gravity)!");
+      setLog("<strong>CAPTURED [" + form + "]!</strong> " + powerTip);
+      drawGame(); return;
+    }
+  }
+  setLog("* Threw Brim (" + (facing === 1 ? "RIGHT" : "LEFT") + ")—nothing in 4-tile range.");
+  drawGame();
+}
+
+function usePower() {
+  if (form === "TANK") {
+    var bx = px + facing;
+    if (bx >= 0 && bx < 12 && grid[py][bx] === "=") {
+      grid[py][bx] = ".";
+      setLog("* <strong>TANK BLAST!</strong> Shattered cracked wall [=]!");
+    } else {
+      setLog("* Tank fired cannon—aim at a [=] cracked wall!");
+    }
+  } else if (form === "FROG") {
+    jumpPip(); return;
+  } else if (form === "GHOST") {
+    if (!isSolid(px, py - 1)) { py--; checkTile(); setLog("* Ghost floated upward 1 tile!"); }
+  } else {
+    setLog("* Pip has no special power—throw Brim at [F], [T], or [G] to capture!");
+  }
+  drawGame();
+}
+
+function uncapture() {
+  if (form === "PIP") return;
+  setLog("* Released " + form + " form! Back to Pip.");
+  form = "PIP";
+  applyGravity();
+  drawGame();
+}
+
+function drawGame() {
+  document.getElementById("hud-box").innerHTML =
+    "<strong>" + KINGDOMS[kIdx].name + "</strong> | SHARDS: <strong>" + stars + "/3</strong> (Total: " + totalStars + ")<br>" +
+    "FORM: <strong>[" + form + "]</strong> | FACING: <strong>" + (facing === 1 ? "RIGHT &gt;" : "&lt; LEFT") + "</strong>";
+
+  var html = "";
+  var sprite = form === "PIP" ? "[@]" : (form === "FROG" ? "[F]" : (form === "TANK" ? "[T]" : "[G]"));
+  for (var r = 0; r < 8; r++) {
+    var line = "";
+    for (var c = 0; c < 12; c++) {
+      if (r === py && c === px) line += "<strong>" + sprite + "</strong>";
+      else {
+        var ch = grid[r][c];
+        if (ch === "#") line += "[#]";
+        else if (ch === "=") line += "[=]";
+        else if (ch === "^") line += "^^^";
+        else if (ch === "*") line += "[★]";
+        else if (ch === "F") line += "(F)";
+        else if (ch === "T") line += "(T)";
+        else if (ch === "G") line += "(G)";
+        else line += " . ";
+      }
+    }
+    html += line + "<br>";
+  }
+  document.getElementById("map-view").innerHTML = html;
+}
+
+loadKingdom(0);
+</script>
+</body>
+</html>
