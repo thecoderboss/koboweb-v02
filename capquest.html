@@ -150,14 +150,17 @@ function movePip(dx, dy) {
 }
 
 function jumpPip() {
-  var h = (form === "FROG") ? 3 : 1;
+  var h = (form === "FROG") ? 3 : 2;
   var moved = false;
   for (var i = 0; i < h; i++) {
     if (!isSolid(px, py - 1)) { py--; moved = true; checkTile(); }
     else break;
   }
   if (!moved) return;
-  if (!isSolid(px + facing, py)) { px += facing; checkTile(); }
+  for (var step = 0; step < 2; step++) {
+    if (!isSolid(px + facing, py)) { px += facing; checkTile(); }
+    else break;
+  }
   applyGravity();
   drawGame();
 }
