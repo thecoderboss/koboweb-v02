@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KOBOWEB // BLINKET CLOUD</title>
+<style>
+  body { font-family: monospace; background: #fff; color: #000; margin: 10px; }
+  .box { border: 2px solid #000; padding: 8px; margin-bottom: 8px; }
+  .btn { font-family: monospace; font-size: 12px; font-weight: bold; background: #fff; color: #000; border: 2px solid #000; padding: 7px 9px; margin: 2px; cursor: pointer; }
+  .btn-dark { font-family: monospace; font-size: 12px; font-weight: bold; background: #000; color: #fff; border: 2px solid #000; padding: 7px 9px; margin: 2px; cursor: pointer; }
+  .ans-btn { display: inline-block; width: 46%; font-family: monospace; font-size: 13px; font-weight: bold; background: #fff; color: #000; border: 2px solid #000; padding: 9px 5px; margin: 4px 1%; cursor: pointer; }
+  .ans-btn:active { background: #000; color: #fff; }
+  .pack-card { display: inline-block; width: 45%; border: 2px solid #000; padding: 7px; margin: 4px 1%; vertical-align: top; }
+  .blook-tile { display: inline-block; width: 29%; border: 2px solid #000; padding: 5px 3px; margin: 3px 1%; text-align: center; font-size: 11px; vertical-align: top; }
+  .locked { border-style: dashed; color: #777; }
+  input { font-family: monospace; font-size: 13px; border: 2px solid #000; padding: 5px; width: 120px; }
+</style>
+</head>
+<body>
+
+<div class="box">
+  <strong>[BLINKET // KOBO + CLOUD BLOOK GRINDER]</strong> | <a href="games.html" style="color:#000;">&lt; Cartridges</a>
+</div>
+
+<div class="box" style="background:#eee;">
+  <strong>CLOUD SAVE ID:</strong> <input type="text" id="user-in" maxlength="16" placeholder="thecoderboss">
+  <button class="btn-dark" onclick="loadCloud()">LOAD</button>
+  <button class="btn" onclick="saveCloud()">SAVE NOW</button>
+  <div id="sync-status" style="font-size:11px; margin-top:4px;">Enter your username and tap LOAD to sync your Blooks!</div>
+</div>
+
+<div class="box">
+  <strong>TOKENS:</strong> <span id="tok-disp" style="font-size:15px;">100</span> |
+  <strong>BLOOKS:</strong> <span id="col-cnt">0/16</span> |
+  <strong>STREAK:</strong> <span id="stk-disp">0</span>x<br>
+  <div style="margin-top:6px;">
+    <button class="btn-dark" onclick="showTab('grind')">1. SPAM QUESTIONS</button>
+    <button class="btn" onclick="showTab('market')">2. OPEN PACKS</button>
+    <button class="btn" onclick="showTab('binder')">3. MY BLOOKS</button>
+  </div>
+</div>
+
+<div class="box" id="tab-grind">
+  <div id="grind-msg" style="background:#eee; border:1px dashed #000; padding:5px; margin-bottom:8px; font-size:12px;">
+    * Spam answers fast to farm Tokens! +50 Bonus every 5-streak!
+  </div>
+  <div id="q-prompt" style="font-size:16px; font-weight:bold; margin-bottom:8px;">Loading...</div>
+  <div id="q-grid"></div>
+</div>
+
+<div class="box" id="tab-market" style="display:none;">
+  <strong>BLINKET PACK MARKET (Tap to Open!):</strong>
+  <div id="pack-result" style="background:#eee; border:2px solid #000; padding:8px; margin:8px 0; text-align:center; display:none;"></div>
+  <div id="packs-list" style="margin-top:6px;"></div>
+</div>
+
+<div class="box" id="tab-binder" style="display:none;">
+  <strong>YOUR BLOOK COLLECTION:</strong>
+  <button class="btn" onclick="sellDupes()" style="float:right; padding:4px 7px; font-size:11px;">SELL DUPLICATES</button>
+  <div style="clear:both; margin-top:8px;" id="binder-grid"></div>
+</div>
+
+<script>
+var SB_URL = "https://hzcnqfzyehoctkviyfwf.supabase.co";
+var SB_KEY = "sb_publishable_mEl59NFDbz1V7YS_kO_OTw_4PnkhrNT";
+var tokens = 100, streak = 0, owned = {}, curUser = "", currentAns = 0;
+
+var PACKS = [
+  { id: "cyber", name: "CYBER PACK", cost: 25, items: [
+    { id: "bot_bit", name: "Bit-Bot", art: "[o_o]", rar: "Uncommon", sell: 5, w: 45 },
+    { id: "bot_ram", name: "RAM Stick", art: "[|||]", rar: "Rare", sell: 15, w: 30 },
+    { id: "bot_gpu", name: "Overclock GPU", art: "[#=#]", rar: "Epic", sell: 40, w: 18 },
+    { id: "bot_core", name: "Quantum Core", art: "<*O*>", rar: "Legendary", sell: 100, w: 7 }
+  ]},
+  { id: "kobo", name: "E-INK PACK", cost: 35, items: [
+    { id: "kb_page", name: "Paper Page", art: "[===]", rar: "Uncommon", sell: 5, w: 45 },
+    { id: "kb_stylus", name: "E-Ink Stylus", art: " /|/ ", rar: "Rare", sell: 20, w: 30 },
+    { id: "kb_libra", name: "Libra Legend", art: "[L-2]", rar: "Epic", sell: 50, w: 18 },
+    { id: "kb_ghost", name: "Phantom Refresh", art: "{?!?}", rar: "Chroma", sell: 180, w: 7 }
+  ]},
+  { id: "space", name: "VOID PACK", cost: 50, items: [
+    { id: "sp_rock", name: "Asteroid", art: "(o.O)", rar: "Uncommon", sell: 10, w: 45 },
+    { id: "sp_ufo", name: "Scout UFO", art: "<=O=>", rar: "Rare", sell: 25, w: 30 },
+    { id: "sp_star", name: "Supernova", art: "\\*O*/", rar: "Legendary", sell: 120, w: 20 },
+    { id: "sp_black", name: "SINGULARITY", art: "((@))", rar: "MYSTICAL", sell: 500, w: 5 }
+  ]},
+  { id: "gpt", name: "ADMIN GPT PACK", cost: 75, items: [
+    { id: "ai_idk", name: "idkGPT", art: "[-_-]", rar: "Rare", sell: 30, w: 40 },
+    { id: "ai_shd", name: "shadowGPT", art: "[^_^]", rar: "Epic", sell: 65, w: 32 },
+    { id: "ai_cel", name: "celiaseesallGPT", art: "[O_O]", rar: "Legendary", sell: 150, w: 22 },
+    { id: "ai_boss", name: "THECODERBOSS", art: "[$$$]", rar: "MYSTICAL", sell: 750, w: 6 }
+  ]}
+];
+
+var ALL_BLOOKS = [];
+for (var p = 0; p < PACKS.length; p++) {
+  for (var b = 0; b < PACKS[p].items.length; b++) ALL_BLOOKS.push(PACKS[p].items[b]);
+}
+
+try {
+  var loc = JSON.parse(localStorage.getItem("blinket_local") || "null");
+  if (loc) { tokens = loc.tokens || 100; owned = loc.owned || {}; curUser = loc.user || ""; }
+  if (curUser) document.getElementById("user-in").value = curUser;
+} catch (e) {}
+
+function saveLocal() {
+  try { localStorage.setItem("blinket_local", JSON.stringify({ tokens: tokens, owned: owned, user: curUser })); } catch (e) {}
+}
+
+function setSync(msg) { document.getElementById("sync-status").innerHTML = msg; }
+
+function loadCloud() {
+  var u = (document.getElementById("user-in").value || "").replace(/[^a-zA-Z0-9_-]/g, "").toLowerCase();
+  if (!u) { setSync("Type a username first!"); return; }
+  curUser = u; saveLocal();
+  setSync("Loading " + u + " from cloud...");
+  var xhr = new XMLHttpRequest();
+  xhr.open("GET", SB_URL + "/rest/v1/blinket_saves?username=eq." + encodeURIComponent(u) + "&select=*", true);
+  xhr.setRequestHeader("apikey", SB_KEY);
+  xhr.setRequestHeader("Authorization", "Bearer " + SB_KEY);
+  xhr.onreadystatechange = function() {
+    if (xhr.readyState === 4 && xhr.status === 200) {
+      try {
+        var rows = JSON.parse(xhr.responseText);
+        if (rows && rows.length > 0) {
+          tokens = rows[0].tokens;
+          owned = rows[0].blooks || {};
+          saveLocal(); updateHUD(); renderBinder();
+          setSync("Loaded <strong>" + u + "</strong>! (" + tokens + " Tokens synced)");
+        } else {
+          setSync("New profile <strong>" + u + "</strong>! Tap SAVE NOW to register.");
+          saveCloud();
+        }
+      } catch (e) { setSync("Error parsing cloud save."); }
+    }
+  };
+  xhr.send();
+}
+
+function saveCloud() {
+  var u = (document.getElementById("user-in").value || curUser).replace(/[^a-zA-Z0-9_-]/g, "").toLowerCase();
+  if (!u) { setSync("Type a username first!"); return; }
+  curUser = u; saveLocal();
+  setSync("Saving " + u + "...");
+  var xhr = new XMLHttpRequest();
+  xhr.open("POST", SB_URL + "/rest/v1/blinket_saves", true);
+  xhr.setRequestHeader("apikey", SB_KEY);
+  xhr.setRequestHeader("Authorization", "Bearer " + SB_KEY);
+  xhr.setRequestHeader("Content-Type", "application/json");
+  xhr.setRequestHeader("Prefer", "resolution=merge-duplicates");
+  xhr.onreadystatechange = function() {
+    if (xhr.readyState === 4) {
+      if (xhr.status >= 200 && xhr.status < 300) setSync("Saved <strong>" + u + "</strong> to Supabase!");
+      else setSync("Save failed (" + xhr.status + "). Check table SQL!");
+    }
+  };
+  xhr.send(JSON.stringify({ username: u, tokens: tokens, blooks: owned }));
+}
+
+function showTab(tab) {
+  document.getElementById("tab-grind").style.display = (tab === "grind") ? "block" : "none";
+  document.getElementById("tab-market").style.display = (tab === "market") ? "block" : "none";
+  document.getElementById("tab-binder").style.display = (tab === "binder") ? "block" : "none";
+  if (tab === "market") renderPacks();
+  if (tab === "binder") renderBinder();
+}
+
+function updateHUD() {
+  var unlocked = 0;
+  for (var i = 0; i < ALL_BLOOKS.length; i++) if ((owned[ALL_BLOOKS[i].id] || 0) > 0) unlocked++;
+  document.getElementById("tok-disp").innerHTML = tokens;
+  document.getElementById("col-cnt").innerHTML = unlocked + "/" + ALL_BLOOKS.length;
+  document.getElementById("stk-disp").innerHTML = streak;
+}
+
+function nextQuestion() {
+  var mode = Math.floor(Math.random() * 3);
+  var a = Math.floor(Math.random() * 14) + 2, b = Math.floor(Math.random() * 14) + 2;
+  var qStr = "", ans = 0;
+  if (mode === 0) { qStr = a + " + " + b + " = ?"; ans = a + b; }
+  else if (mode === 1) { qStr = a + " x " + b + " = ?"; ans = a * b; }
+  else { var big = a + b + 5; qStr = big + " - " + a + " = ?"; ans = big - a; }
+  currentAns = ans;
+  document.getElementById("q-prompt").innerHTML = "SOLVE: " + qStr;
+
+  var opts = [ans];
+  while (opts.length < 4) {
+    var fake = ans + (Math.floor(Math.random() * 11) - 5);
+    if (fake !== ans && fake >= 0 && opts.indexOf(fake) === -1) opts.push(fake);
+  }
+  for (var i = opts.length - 1; i > 0; i--) {
+    var j = Math.floor(Math.random() * (i + 1));
+    var t = opts[i]; opts[i] = opts[j]; opts[j] = t;
+  }
+  var grid = document.getElementById("q-grid"); grid.innerHTML = "";
+  for (var k = 0; k < 4; k++) {
+    (function(val) {
+      var btn = document.createElement("button");
+      btn.className = "ans-btn"; btn.innerHTML = val;
+      btn.onclick = function() { answerQ(val); };
+      grid.appendChild(btn);
+    })(opts[k]);
+  }
+}
+
+function answerQ(val) {
+  if (val === currentAns) {
+    streak++;
+    var gain = 15 + ((streak % 5 === 0) ? 50 : 0);
+    tokens += gain;
+    document.getElementById("grind-msg").innerHTML = "<strong>CORRECT! +" + gain + " Tokens!</strong>" + (streak % 5 === 0 ? " (5-STREAK BONUS!)" : "");
+    saveLocal();
+    if (curUser && streak % 5 === 0) saveCloud();
+  } else {
+    streak = 0;
+    document.getElementById("grind-msg").innerHTML = "Wrong! Answer was <strong>" + currentAns + "</strong>. Streak reset!";
+  }
+  updateHUD();
+  nextQuestion();
+}
+
+function renderPacks() {
+  var box = document.getElementById("packs-list"); box.innerHTML = "";
+  for (var i = 0; i < PACKS.length; i++) {
+    (function(pk) {
+      var div = document.createElement("div");
+      div.className = "pack-card";
+      div.innerHTML = "<strong>" + pk.name + "</strong><br><span style='font-size:11px;'>Cost: " + pk.cost + " Tokens</span><br><button class='btn-dark' style='margin-top:6px;' onclick=\"openPack('" + pk.id + "')\">OPEN (" + pk.cost + ")</button>";
+      box.appendChild(div);
+    })(PACKS[i]);
+  }
+}
+
+function openPack(packId) {
+  var pk = null;
+  for (var i = 0; i < PACKS.length; i++) if (PACKS[i].id === packId) pk = PACKS[i];
+  if (!pk || tokens < pk.cost) {
+    var r = document.getElementById("pack-result");
+    r.style.display = "block"; r.innerHTML = "Not enough Tokens! Spam more questions first!";
+    return;
+  }
+  tokens -= pk.cost;
+  var roll = Math.random() * 100, sum = 0, won = pk.items[0];
+  for (var j = 0; j < pk.items.length; j++) { sum += pk.items[j].w; if (roll <= sum) { won = pk.items[j]; break; } }
+  owned[won.id] = (owned[won.id] || 0) + 1;
+  var res = document.getElementById("pack-result");
+  res.style.display = "block";
+  res.innerHTML = "YOU UNLOCKED:<br><div style='font-size:20px;font-weight:bold;margin:4px 0;'>" + won.art + "</div><strong>" + won.name + "</strong> [" + won.rar.toUpperCase() + "] (x" + owned[won.id] + ")";
+  updateHUD(); saveLocal();
+  if (curUser) saveCloud();
+}
+
+function renderBinder() {
+  var box = document.getElementById("binder-grid"); box.innerHTML = "";
+  for (var i = 0; i < ALL_BLOOKS.length; i++) {
+    var b = ALL_BLOOKS[i], cnt = owned[b.id] || 0;
+    var div = document.createElement("div");
+    div.className = "blook-tile" + (cnt === 0 ? " locked" : "");
+    div.innerHTML = cnt > 0
+      ? "<div style='font-size:15px;font-weight:bold;'>" + b.art + "</div><strong>" + b.name + "</strong><br>[" + b.rar + "]<br>Owned: x" + cnt
+      : "<div style='font-size:15px;'>[ ??? ]</div>LOCKED<br>[" + b.rar + "]<br>Owned: 0";
+    box.appendChild(div);
+  }
+}
+
+function sellDupes() {
+  var earned = 0;
+  for (var i = 0; i < ALL_BLOOKS.length; i++) {
+    var b = ALL_BLOOKS[i], cnt = owned[b.id] || 0;
+    if (cnt > 1) { earned += (cnt - 1) * b.sell; owned[b.id] = 1; }
+  }
+  tokens += earned;
+  updateHUD(); renderBinder(); saveLocal();
+  if (curUser && earned > 0) saveCloud();
+}
+
+updateHUD(); nextQuestion();
+</script>
+</body>
+</html>
