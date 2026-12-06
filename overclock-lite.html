@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CLASSIFIED // E-INK STAR-TRENCH 3D</title>
+<style>
+  body { font-family: monospace; background: #fff; color: #000; margin: 10px; }
+  .box { border: 2px solid #000; padding: 8px; margin-bottom: 8px; }
+  .trench { border: 3px solid #000; padding: 8px; background: #fff; text-align: center; font-size: 13px; line-height: 1.35; margin: 6px 0; }
+  .btn { font-family: monospace; font-size: 13px; font-weight: bold; background: #fff; color: #000; border: 2px solid #000; padding: 8px 10px; margin: 3px; }
+  .btn-dark { font-family: monospace; font-size: 13px; font-weight: bold; background: #000; color: #fff; border: 2px solid #000; padding: 8px 10px; margin: 3px; }
+</style>
+</head>
+<body>
+
+<div class="box">
+  <strong>[SECRET CARTRIDGE: E-INK STAR-TRENCH]</strong> | <a href="index.html" style="color:#000;">&lt; Reboot Koboweb</a>
+</div>
+
+<div class="box" id="hud">Loading Trench...</div>
+
+<div class="trench" id="viewport"></div>
+
+<div class="box" id="log" style="background:#eee; font-size:12px;">
+  * E-Ink Safety Bypassed! Dodge Laser Gates [===], blast Turrets {T}, collect Rings (O)!
+</div>
+
+<div class="box" style="text-align:center;">
+  <div>
+    <button class="btn" onclick="stepGame(-1, 0, false, false)">&lt; LEFT</button>
+    <button class="btn" onclick="stepGame(0, -1, false, false)">UP ^</button>
+    <button class="btn" onclick="stepGame(0, 1, false, false)">DOWN v</button>
+    <button class="btn" onclick="stepGame(1, 0, false, false)">RIGHT &gt;</button>
+  </div>
+  <div style="margin-top:6px;">
+    <button class="btn-dark" onclick="stepGame(0, 0, true, false)">FIRE LASERS</button>
+    <button class="btn" onclick="stepGame(0, 0, false, true)">BARREL ROLL</button>
+    <button class="btn" onclick="initTrench()">RESTART</button>
+  </div>
+</div>
+
+<script>
+// Lanes: 0=Left, 1=Center, 2=Right | Alt: 0=High, 1=Low | Depth: 5 (far) -> 0 (player)
+var sx = 1, sy = 1, hp = 5, score = 0, best = 0, objs = [], over = false;
+try { best = parseInt(localStorage.getItem("kobo_trench_hi") || "0", 10) || 0; } catch (e) {}
+
+function initTrench() {
+  sx = 1; sy = 1; hp = 5; score = 0; objs = []; over = false;
+  spawnWave();
+  document.getElementById("log").innerHTML = "* Thrusters online! Every move advances the 3D trench 1 step.";
+  drawTrench();
+}
+
+function spawnWave() {
+  var kind = Math.floor(Math.random() * 4); // 0=Gate, 1=Turret, 2=Ring, 3=EnemyBolt
+  var lane = Math.floor(Math.random() * 3);
+  var alt = Math.floor(Math.random() * 2);
+  if (kind === 0) objs.push({ t: "GATE", x: -1, y: alt, z: 5 });
+  else if (kind === 1) objs.push({ t: "TURRET", x: lane, y: alt, z: 5 });
+  else if (kind === 2) objs.push({ t: "RING", x: lane, y: alt, z: 5 });
+  else objs.push({ t: "BOLT", x: lane, y: alt, z: 4 });
+}
+
+function stepGame(dx, dy, fire, roll) {
+  if (over) return;
+  sx = Math.max(0, Math.min(2, sx + dx));
+  sy = Math.max(0, Math.min(1, sy + dy));
+  score += 10;
+  var msg = roll ? "* BARREL ROLL! Deflects incoming bolts!" : (fire ? "* TWIN LASERS FIRED!" : "* Trench advancing...");
+
+  // Player Laser Hit Check
+  if (fire) {
+    for (var f = objs.length - 1; f >= 0; f--) {
+      if (objs[f].t === "TURRET" && objs[f].x === sx && objs[f].y === sy) {
+        objs.splice(f, 1);
+        score += 120;
+        msg = "<strong>* DIRECT HIT! Turret destroyed (+120 pts)!</strong>";
+        break;
+      }
+    }
+  }
+
+  // Advance Trench Objects
+  for (var i = objs.length - 1; i >= 0; i--) {
+    var o = objs[i];
+    o.z -= (o.t === "BOLT" ? 2 : 1);
+    if (o.z <= 0) {
+      var hitX = (o.x === -1 || o.x === sx);
+      var hitY = (o.y === sy);
+      if (hitX && hitY) {
+        if (o.t === "RING") {
+          score += 150; hp = Math.min(5, hp + 1);
+          msg = "<strong>* BOOST RING! +150 pts &amp; +1 Shield!</strong>";
+        } else if (o.t === "BOLT" && roll) {
+          score += 100;
+          msg = "<strong>* DEFLECTED LASER WITH BARREL ROLL! (+100 pts)</strong>";
+        } else {
+          hp--;
+          msg = "<strong>* HULL IMPACT! Hit " + o.t + " (-1 Shield)!</strong>";
+        }
+      }
+      objs.splice(i, 1);
+    }
+  }
+
+  if (Math.random() < 0.78) spawnWave();
+  if (score > best) { best = score; try { localStorage.setItem("kobo_trench_hi", "" + best); } catch (e) {} }
+  if (hp <= 0) { over = true; msg = "<strong>SHIP DESTROYED! Tap RESTART to fly again.</strong>"; }
+  document.getElementById("log").innerHTML = msg;
+  drawTrench();
+}
+
+function drawTrench() {
+  var bar = ""; for (var h = 0; h < 5; h++) bar += (h < hp ? "[#]" : "[ ]");
+  document.getElementById("hud").innerHTML =
+    "<strong>SHIELD:</strong> " + bar + " | <strong>SCORE:</strong> " + score + " (BEST: " + best + ")<br>" +
+    "<strong>ALTITUDE:</strong> " + (sy === 0 ? "HIGH [UPPER]" : "LOW [FLOOR]") + " | <strong>LANE:</strong> " + (sx === 0 ? "LEFT" : (sx === 1 ? "CENTER" : "RIGHT"));
+
+  var lines = ["\\======= HORIZON =======/"];
+  for (var z = 5; z >= 1; z--) {
+    var cells = [" . ", " . ", " . "];
+    for (var i = 0; i < objs.length; i++) {
+      var o = objs[i];
+      if (o.z !== z) continue;
+      var tag = (o.y === 0 ? "^" : "v");
+      var sym = o.t === "GATE" ? "=" + tag + "=" : (o.t === "TURRET" ? "{" + tag + "}" : (o.t === "RING" ? "(" + tag + ")" : "!" + tag + "!"));
+      if (o.x === -1) cells = [sym, sym, sym];
+      else cells[o.x] = sym;
+    }
+    var pad = ""; for (var p = 0; p < (5 - z); p++) pad += " ";
+    lines.push(pad + "\\" + cells.join("|") + "/" + pad);
+  }
+  var shipRow = ["   ", "   ", "   "];
+  shipRow[sx] = (sy === 0 ? "/^\\" : "/v\\");
+  lines.push("[" + shipRow.join("|") + "]  &lt;-- YOUR SHIP (" + (sy === 0 ? "HIGH" : "LOW") + ")");
+  lines.push("<span style='font-size:11px;'>Legend: [^]=High  [v]=Low  ===Gate  {T}Turret  (O)Ring  !Bolt</span>");
+  document.getElementById("viewport").innerHTML = lines.join("<br>");
+}
+
+initTrench();
+</script>
+</body>
+</html>
