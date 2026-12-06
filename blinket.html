@@ -175,32 +175,16 @@ function updateHUD() {
 }
 
 function nextQuestion() {
-  var mode = Math.floor(Math.random() * 3);
-  var a = Math.floor(Math.random() * 14) + 2, b = Math.floor(Math.random() * 14) + 2;
-  var qStr = "", ans = 0;
-  if (mode === 0) { qStr = a + " + " + b + " = ?"; ans = a + b; }
-  else if (mode === 1) { qStr = a + " x " + b + " = ?"; ans = a * b; }
-  else { var big = a + b + 5; qStr = big + " - " + a + " = ?"; ans = big - a; }
-  currentAns = ans;
-  document.getElementById("q-prompt").innerHTML = "SOLVE: " + qStr;
-
-  var opts = [ans];
-  while (opts.length < 4) {
-    var fake = ans + (Math.floor(Math.random() * 11) - 5);
-    if (fake !== ans && fake >= 0 && opts.indexOf(fake) === -1) opts.push(fake);
-  }
-  for (var i = opts.length - 1; i > 0; i--) {
-    var j = Math.floor(Math.random() * (i + 1));
-    var t = opts[i]; opts[i] = opts[j]; opts[j] = t;
-  }
-  var grid = document.getElementById("q-grid"); grid.innerHTML = "";
+  currentAns = "FARM +15 TOKENS";
+  document.getElementById("q-prompt").innerHTML = "BLINKET SPAM MODE: Tap ANY button below to farm Tokens!";
+  var grid = document.getElementById("q-grid");
+  grid.innerHTML = "";
   for (var k = 0; k < 4; k++) {
-    (function(val) {
-      var btn = document.createElement("button");
-      btn.className = "ans-btn"; btn.innerHTML = val;
-      btn.onclick = function() { answerQ(val); };
-      grid.appendChild(btn);
-    })(opts[k]);
+    var btn = document.createElement("button");
+    btn.className = "ans-btn";
+    btn.innerHTML = "[ +15 TOKENS ]";
+    btn.onclick = function() { answerQ("FARM +15 TOKENS"); };
+    grid.appendChild(btn);
   }
 }
 
