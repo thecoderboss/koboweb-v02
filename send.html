@@ -164,46 +164,37 @@ function uploadBook() {
   processNext();
 }
 
-  for (var i = 0; i < total; i++) {
-    (function(file) {
-      var isEpub = /\.epub$/i.test(file.name) && !/\.kepub\.epub$/i.test(file.name);
-      if (wantKepub && isEpub) {
-        convertToKepub(file, function(blob, kName) { sendBlobToSupabase(blob, kName, code, onOneDone); });
-      } else {
-        sendBlobToSupabase(file, file.name, code, onOneDone);
-      }
-    })(files[i]);
-  }
-}
-
 function fetchBook() {
+  var base = SB_URL.replace(/\/+$/, "");
   var code = (document.getElementById("pickup-code").value || "").replace(/[^a-zA-Z0-9]/g, "").toUpperCase();
   var st = document.getElementById("rx-status");
   if (code.length !== 4) { st.innerHTML = "Enter a 4-character code!"; return; }
   st.innerHTML = "Searching for code " + code + "...";
 
   var xhr = new XMLHttpRequest();
-  xhr.open("POST", SB_URL + "/storage/v1/object/list/" + BUCKET, true);
+  xhr.open("POST", base + "/storage/v1/object/list/" + BUCKET, true);
   xhr.setRequestHeader("apikey", SB_KEY);
   xhr.setRequestHeader("Authorization", "Bearer " + SB_KEY);
   xhr.setRequestHeader("Content-Type", "application/json");
   xhr.onreadystatechange = function() {
-    if (xhr.readyState === 4 && xhr.status === 200) {
-      try {
-        var files = JSON.parse(xhr.responseText);
-        if (!files || files.length === 0) { st.innerHTML = "No books found for code " + code + "."; return; }
-        var html = "<strong>FOUND " + files.length + " BOOK(S):</strong><br>";
-        for (var i = 0; i < files.length; i++) {
-          var fname = files[i].name;
-          var dlUrl = SB_URL + "/storage/v1/object/public/" + BUCKET + "/" + code + "/" + encodeURIComponent(fname);
-          html += "<div style='margin-top:8px;'><a href='" + dlUrl + "'><button class='btn'>DOWNLOAD: " + fname + "</button></a></div>";
-        }
-        st.innerHTML = html;
-      } catch (e) { st.innerHTML = "Error reading file list."; }
+    if (xhr.readyState === 4) {
+      if (xhr.status === 200) {
+        try {
+          var files = JSON.parse(xhr.responseText);
+          if (!files || files.length === 0) { st.innerHTML = "No books found for code " + code + "."; return; }
+          var html = "<strong>FOUND " + files.length + " BOOK(S):</strong><br>";
+          for (var i = 0; i < files.length; i++) {
+            var fname = files[i].name;
+            var dlUrl = base + "/storage/v1/object/public/" + BUCKET + "/" + code + "/" + encodeURIComponent(fname);
+            html += "<div style='margin-top:8px;'><a href='" + dlUrl + "'><button class='btn'>DOWNLOAD: " + fname + "</button></a></div>";
+          }
+          st.innerHTML = html;
+        } catch (e) { st.innerHTML = "Error reading file list."; }
+      } else {
+        st.innerHTML = "Lookup failed (HTTP " + xhr.status + ").";
+      }
     }
   };
   xhr.send(JSON.stringify({ prefix: code + "/", limit: 50 }));
 }
 </script>
-</body>
-</html>
