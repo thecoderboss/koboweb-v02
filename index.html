@@ -131,17 +131,19 @@
         <div class="insert-label">--- TRANSMIT SYSTEM FEEDBACK ---</div>
         <div class="suggestion-terminal">
             <div class="terminal-header">&gt; ADDITION REQUEST MODULE</div>
-            
-            <form action="/submit" method="POST">
+                
+            <form action="https://formspree.io/f/xnpvnpga" method="POST">
+                <input type="hidden" name="_subject" value="Koboweb v02 - New Addition Suggestion">
+                
                 <div class="terminal-line">&gt; PILOT HANDLE / NICKNAME:</div>
                 <input type="text" name="nickname" class="terminal-input" placeholder="E.G. KOBO_EXPLORER">
-            
+                
                 <div class="terminal-line">&gt; ENTER IDEA OR YOUR WEBSITE URL FOR WEBSITES PAGE:</div>
                 <textarea name="suggestion" rows="3" class="terminal-input" required placeholder="TYPE SUGGESTION HERE..."></textarea>
-            
+                
                 <button type="submit" class="btn-terminal-submit">[ TRANSMIT DATA ]</button>
             </form>
-        </div>
+        </div>    
 </div>
 
 <!-- High compatibility layout swap engine -->
