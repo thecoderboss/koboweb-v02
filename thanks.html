@@ -14,13 +14,33 @@
     <div class="terminal-box" style="margin-top: 15px;">
         <div class="terminal-header">&gt; TRANSMISSION COMPLETE</div>
         <div class="terminal-line">&gt; PACKET ID: <span id="packet-id">#KB-0000</span></div>
+        <div class="terminal-line">&gt; PILOT HANDLE: <span id="pilot-echo">ANONYMOUS</span></div>
+        <div class="terminal-line">&gt; PAYLOAD: <span id="idea-echo">[ENCRYPTED DATA]</span></div>
         <div class="terminal-line">&gt; CHECKSUM VERIFICATION... OK</div>
         <div class="terminal-line">&gt; DESTINATION: CORE ARCHIVE [LOCKED]</div>
-        <div class="terminal-line" style="margin-top: 10px;">&gt; THANK YOU FOR CONTRIBUTING, PILOT.</div>
-        <div class="terminal-line">&gt; AUTO-RETURN IN <span id="countdown">10</span>s...</div>
+        <div class="terminal-line" style="margin-top: 10px; border-top: 1px dashed #000; padding-top: 8px;">
+            &gt; REWARD UNLOCKED: <strong>+250 BLINKET TOKENS!</strong> (<span id="reward-status">CREDITED</span>)
+        </div>
+        <div class="terminal-line" style="margin-top: 8px;">
+            &gt; THANK YOU FOR CONTRIBUTING, PILOT.
+        </div>
+        <div class="terminal-line" id="timer-line">
+            &gt; AUTO-RETURN IN <span id="countdown">12</span>s...
+            <a href="#" onclick="pauseReturn(); return false;" style="color:inherit; font-weight:bold;">[PAUSE]</a>
+        </div>
     </div>
 
-    <a href="index.html" class="cartridge-link" style="margin-top: 20px;">
+    <a href="blinket.html" class="cartridge-link" style="margin-top: 14px;">
+        <div class="cartridge">
+            <div class="cart-notch"></div>
+            <div class="cart-label">
+                <span class="game-tag">BONUS</span>
+                <span class="game-title">SPEND REWARD IN BLINKET</span>
+            </div>
+        </div>
+    </a>
+
+    <a href="index.html" class="cartridge-link" style="margin-top: 10px;">
         <div class="cartridge">
             <div class="cart-notch"></div>
             <div class="cart-label">
@@ -32,27 +52,47 @@
 </div>
 
 <script>
-// Generate a random retro packet ID (ES5 safe)
+// 1. Generate Packet ID
 var idSpan = document.getElementById("packet-id");
-if (idSpan) {
-    var randomNum = Math.floor(1000 + Math.random() * 9000);
-    idSpan.innerHTML = "#KB-" + randomNum;
+if (idSpan) idSpan.innerHTML = "#KB-" + Math.floor(1000 + Math.random() * 9000);
+
+// 2. Echo Pilot & Idea from URL query (?pilot=...&idea=...) or localStorage
+function getParam(name) {
+    var m = new RegExp("[?&]" + name + "=([^&]*)").exec(window.location.search);
+    return m ? decodeURIComponent(m[1].replace(/\+/g, " ")) : "";
+}
+var pilot = getParam("pilot") || (function() { try { return localStorage.getItem("last_pilot") || ""; } catch (e) { return ""; } })();
+var idea  = getParam("idea")  || (function() { try { return localStorage.getItem("last_idea")  || ""; } catch (e) { return ""; } })();
+if (pilot) document.getElementById("pilot-echo").innerHTML = pilot.replace(/</g, "&lt;");
+if (idea)  document.getElementById("idea-echo").innerHTML  = idea.replace(/</g, "&lt;");
+
+// 3. Grant +250 Blinket Tokens automatically into local save
+try {
+    var bSave = JSON.parse(localStorage.getItem("blinket_v2") || '{"tokens":100,"tapPwr":15,"autoPps":0,"owned":{},"user":""}');
+    bSave.tokens = (bSave.tokens || 100) + 250;
+    localStorage.setItem("blinket_v2", JSON.stringify(bSave));
+} catch (e) {
+    document.getElementById("reward-status").innerHTML = "OFFLINE";
 }
 
-// 10-second auto-return countdown to the main cabinet
-var seconds = 10;
+// 4. Pausable 12-second auto-return countdown
+var seconds = 12, paused = false;
 var countSpan = document.getElementById("countdown");
 var timer = setInterval(function() {
+    if (paused) return;
     seconds--;
-    if (countSpan) {
-        countSpan.innerHTML = seconds;
-    }
+    if (countSpan) countSpan.innerHTML = seconds;
     if (seconds <= 0) {
         clearInterval(timer);
         window.location.href = "index.html";
     }
 }, 1000);
-</script>
 
+function pauseReturn() {
+    paused = true;
+    clearInterval(timer);
+    document.getElementById("timer-line").innerHTML = "&gt; AUTO-RETURN PAUSED [MANUAL MODE]";
+}
+</script>
 </body>
 </html>
