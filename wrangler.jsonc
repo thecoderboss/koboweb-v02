@@ -5,4 +5,10 @@
     "directory": "./",
     "not_found_handling": "404-page"
   }
-}
+},
+  "kv_namespaces": [
+    {
+      "binding": "IDEAS_KV",
+      "id": "8f8278681c5e49cbb10c6fe3a5d97ccb"
+    }
+  ]
