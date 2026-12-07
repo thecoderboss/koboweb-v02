@@ -256,6 +256,49 @@ body {
 .shoutout-link:active .shoutout-header {
     border-bottom-color: #ffffff;
 }
+/* Suggestion Terminal Form */
+.suggestion-terminal {
+    border: 3px solid #000000;
+    background-color: #ffffff;
+    padding: 10px;
+    margin: 25px 0 15px 0;
+    text-align: left;
+}
+
+.terminal-header {
+    background-color: #000000;
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: bold;
+    padding: 4px 8px;
+    margin-bottom: 10px;
+    letter-spacing: 1px;
+}
+
+.terminal-input {
+    width: 100%;
+    box-sizing: border-box;
+    border: 2px solid #000000;
+    background-color: #ffffff;
+    color: #000000;
+    font-family: monospace, Courier, serif;
+    font-size: 15px;
+    padding: 8px;
+    margin-bottom: 10px;
+}
+
+.btn-terminal-submit {
+    width: 100%;
+    min-height: 48px;
+    background-color: #000000;
+    color: #ffffff;
+    border: 2px solid #000000;
+    font-family: monospace, Courier, serif;
+    font-size: 15px;
+    font-weight: bold;
+    letter-spacing: 1px;
+    cursor: pointer;
+}
 
 .shoutout-link:active .game-tag {
     background-color: #ffffff;
