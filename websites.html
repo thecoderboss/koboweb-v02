@@ -30,7 +30,8 @@
 
 <script>
 function link(proto, host, path) {
-  return proto + "://" + host + (path || "");
+  var cleanHost = host.replace(/^https?:?\/+/i, "").replace(/\/+$/, "");
+  return proto + "://" + cleanHost + (path || "");
 }
 
 var SITES = [
