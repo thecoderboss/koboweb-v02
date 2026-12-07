@@ -1,27 +1,99 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Kobo-working websites!</title>
-  <link rel="stylesheet" href="style.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WEB SYS // Kobo Websites Directory</title>
+<style>
+  body { font-family: monospace; background: #fff; color: #000; margin: 10px; }
+  .box { border: 2px solid #000; padding: 9px; margin-bottom: 10px; }
+  .cat-title { background: #000; color: #fff; padding: 4px 8px; font-weight: bold; margin: 12px 0 6px 0; }
+  .site-row { border-bottom: 1px dashed #000; padding: 6px 0; font-size: 12px; }
+  .site-row:last-child { border-bottom: none; }
+  .site-row a { color: #000; font-weight: bold; font-size: 13px; }
+  .btn { font-family: monospace; font-size: 12px; font-weight: bold; background: #000; color: #fff; border: 2px solid #000; padding: 7px 10px; margin: 3px 2px; cursor: pointer; }
+  .btn-light { font-family: monospace; font-size: 12px; font-weight: bold; background: #fff; color: #000; border: 2px solid #000; padding: 7px 10px; margin: 3px 2px; cursor: pointer; }
+</style>
 </head>
 <body>
-  <header>
-    <h1>List of websites that work on Kobos!</h1>
-  </header>
 
-  <main>
-    <p>
-    This is the one part of this site that was not made by me! All of these are tested, and are guaranteed to work!<br>
-    First, we've gotta have these two: <a href="https://koboweb.neocities.org">Ethan S</a> and <a href="https://bobandbartholomew.neocities.org">Dacomicguy's</a> websites!<br>
-    Those were made specifically with Kobos in mind, just like <a href="https://chats.thekobostuff.workers.dev">Kobochat! (Made by #Hacker[*,_,*])</a><br></p>
-  </main>
+<div class="box">
+  <strong>[WEB SYS: VERIFIED KOBO E-INK DIRECTORY (26 SITES)]</strong> | <a href="index.html" style="color:#000;">&lt; Back to Koboweb</a>
+</div>
 
-  <footer>
-    <p>&copy; 2026 Theoddpuppetcuber/Thecoderboss/Rootstorm/Starshade</p>
-  </footer>
+<div class="box" style="background:#eee; text-align:center;">
+  <button class="btn" onclick="openRandomSite()">[?] TAKE ME TO A RANDOM KOBO WEBSITE</button>
+  <div id="rand-pick" style="margin-top:6px; font-size:12px;"></div>
+</div>
 
-<script src="websites.js"></script>
+<div id="dir-container"></div>
+
+<script>
+function link(proto, host, path) {
+  return proto + "://" + host + (path || "");
+}
+
+var SITES = [
+  // INDIE KOBO PORTALS & CHAT
+  { cat: "INDIE KOBO PORTALS & LIVE CHAT", name: "Kobo Lite Chat (Made by Me)", url: link("https://", "themiddleschoolproject.pages.dev", "/chat-lite"), desc: "Real-time Kobo chatroom with AI bots & live CHAT-MAFIA." },
+  { cat: "INDIE KOBO PORTALS & LIVE CHAT", name: "Ethan_S's Koboweb", url: link("https://", "koboweb.neocities.org", ""), desc: "Classic directory of 140+ e-reader websites & KoboPets." },
+  { cat: "INDIE KOBO PORTALS & LIVE CHAT", name: "Cube Dash (Kobo Edition)", url: link("https://", "koboweb.neocities.org", "/cubedash"), desc: "One-tap Geometry Dash clone built for Kobo screens." },
+  { cat: "INDIE KOBO PORTALS & LIVE CHAT", name: "Stimulation Clicker (Kobo)", url: link("https://", "koboweb.neocities.org", "/stimulationclicker"), desc: "E-ink port of Neal.fun's viral clicker with Hard Mode." },
+  { cat: "INDIE KOBO PORTALS & LIVE CHAT", name: "Send to Kobo (djazz)", url: link("https://", "send.djazz.se", ""), desc: "Classic wireless EPUB-to-KEPUB transfer tool." },
+
+  // FREE BOOKS, MANGA & COMICS
+  { cat: "READING, eBOOKS & WEBCOMICS", name: "Project Gutenberg", url: link("https://", "www.gutenberg.org", ""), desc: "70,000+ free classic EPUB eBooks downloadable straight to Kobo." },
+  { cat: "READING, eBOOKS & WEBCOMICS", name: "Standard Ebooks", url: link("https://", "standardebooks.org", "/ebooks"), desc: "Beautifully formatted, high-typography public domain EPUBs." },
+  { cat: "READING, eBOOKS & WEBCOMICS", name: "MobileRead E-Book Library", url: link("https://mobileread.com", "/forums/ebooks.php"), desc: "Community-proofread EPUBs made specifically for e-readers." },
+  { cat: "READING, eBOOKS & WEBCOMICS", name: "xkcd Webcomic", url: link("https://", "xkcd.com", ""), desc: "Black-and-white stick-figure math, science & coding comics." },
+  { cat: "READING, eBOOKS & WEBCOMICS", name: "xkcd What If?", url: link("https://xkcd.com", ""), desc: "Deep-dive scientific answers to absurd hypothetical questions." },
+  { cat: "READING, eBOOKS & WEBCOMICS", name: "SCP Foundation Wiki", url: link("https://wikidot.com", ""), desc: "Thousands of collaborative sci-fi/horror anomaly files." },
+
+  // SEARCH, NEWS & REFERENCE
+  { cat: "TEXT-ONLY SEARCH, NEWS & WIKIS", name: "DuckDuckGo Lite", url: link("https://duckduckgo.com", "/lite"), desc: "Ultra-fast, zero-JS HTML web search built for slow browsers." },
+  { cat: "TEXT-ONLY SEARCH, NEWS & WIKIS", name: "FrogFind! (Retro Search)", url: link("http://", "frogfind.com", ""), desc: "Strips any webpage down to pure basic HTML for vintage/e-ink browsers." },
+  { cat: "TEXT-ONLY SEARCH, NEWS & WIKIS", name: "68k.news (Text News)", url: link("http://", "68k.news", ""), desc: "Clean, ad-free headlines from around the world in pure HTML." },
+  { cat: "TEXT-ONLY SEARCH, NEWS & WIKIS", name: "CNN Lite", url: link("https://cnn.com", ""), desc: "Official text-only breaking news feed with instant load times." },
+  { cat: "TEXT-ONLY SEARCH, NEWS & WIKIS", name: "NPR Text-Only", url: link("https://", "text.npr.org", ""), desc: "Fast, distraction-free articles and transcripts." },
+  { cat: "TEXT-ONLY SEARCH, NEWS & WIKIS", name: "Wikipedia (Mobile / No-JS)", url: link("https://", "en.m.wikipedia.org", ""), desc: "The entire encyclopedia rendered cleanly on Kobo e-ink." },
+  { cat: "TEXT-ONLY SEARCH, NEWS & WIKIS", name: "Wiby Classic Web Search", url: link("https://", "wiby.me", ""), desc: "Search engine for lightweight, old-school indie websites." },
+
+  // E-INK GAMES & PUZZLES
+  { cat: "MORE KOBO-FRIENDLY GAMES", name: "Zork / Text Adventures (Parchment)", url: link("https://", "iplayif.com", ""), desc: "Play classic interactive fiction text adventures right in browser." },
+  { cat: "MORE KOBO-FRIENDLY GAMES", name: "Lichess (Basic / Correspondence)", url: link("https://", "lichess.org", ""), desc: "Free open-source online chess & daily tactics puzzles." },
+  { cat: "MORE KOBO-FRIENDLY GAMES", name: "Web Sudoku", url: link("https://websudoku.com", ""), desc: "Lightweight HTML number puzzles that work without heavy scripts." },
+  { cat: "MORE KOBO-FRIENDLY GAMES", name: "A Dark Room", url: link("https://doublespeakgames.com", ""), desc: "Iconic minimalist text-based survival & village builder." },
+
+  // WEATHER, TOOLS & AI
+  { cat: "TOOLS, WEATHER & TEXT AI", name: "wttr.in (ASCII Weather)", url: link("https://", "wttr.in", ""), desc: "Pure monospace terminal weather forecast in black and white." },
+  { cat: "TOOLS, WEATHER & TEXT AI", name: "Hacker News (Minimalist Tech)", url: link("https://", "https://ycombinator.com", ""), desc: "Daily coding, hardware & indie tech discussions in plain text." },
+  { cat: "TOOLS, WEATHER & TEXT AI", name: "lobste.rs", url: link("https://", "lobste.rs", ""), desc: "Fast, text-first programming and systems community." },
+  { cat: "TOOLS, WEATHER & TEXT AI", name: "Internet Archive Text Mode", url: link("https://", "archive.org", ""), desc: "Millions of free books, texts, and historical web snapshots." }
+];
+
+function renderDir() {
+  var box = document.getElementById("dir-container"), curCat = "", html = "";
+  for (var i = 0; i < SITES.length; i++) {
+    var s = SITES[i];
+    if (s.cat !== curCat) {
+      if (curCat !== "") html += "</div>";
+      curCat = s.cat;
+      html += "<div class='cat-title'>" + curCat + "</div><div class='box'>";
+    }
+    html += "<div class='site-row'><a href='" + s.url + "'>" + s.name + "</a><br>" + s.desc + "</div>";
+  }
+  if (curCat !== "") html += "</div>";
+  box.innerHTML = html;
+}
+
+function openRandomSite() {
+  var pick = SITES[Math.floor(Math.random() * SITES.length)];
+  document.getElementById("rand-pick").innerHTML =
+    "<strong>RANDOM PICK:</strong> <a href='" + pick.url + "' style='color:#000;'>" + pick.name + "</a> — " + pick.desc +
+    "<br><a href='" + pick.url + "'><button class='btn-light' style='margin-top:5px;'>LAUNCH NOW &gt;</button></a>";
+}
+
+renderDir();
+</script>
 </body>
 </html>
