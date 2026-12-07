@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -7,199 +7,172 @@
 <style>
   body { font-family: monospace; background: #fff; color: #000; margin: 10px; }
   .box { border: 2px solid #000; padding: 8px; margin-bottom: 8px; }
-  .btn { font-family: monospace; font-size: 13px; font-weight: bold; background: #fff; color: #000; border: 2px solid #000; padding: 9px 10px; margin: 3px; }
-  .btn-dark { font-family: monospace; font-size: 13px; font-weight: bold; background: #000; color: #fff; border: 2px solid #000; padding: 9px 10px; margin: 3px; }
-  .track-box { border: 3px solid #000; background: #fff; padding: 10px 6px; margin: 6px 0; text-align: center; font-size: 15px; font-weight: bold; letter-spacing: 1px; }
+  .track { border: 3px solid #000; padding: 10px 6px; background: #fff; text-align: center; font-size: 13px; line-height: 1.45; margin: 6px 0; overflow: hidden; }
+  .btn { font-family: monospace; font-size: 13px; font-weight: bold; background: #fff; color: #000; border: 2px solid #000; padding: 9px 10px; margin: 3px; cursor: pointer; }
+  .btn-dark { font-family: monospace; font-size: 13px; font-weight: bold; background: #000; color: #fff; border: 2px solid #000; padding: 9px 10px; margin: 3px; cursor: pointer; }
 </style>
 </head>
 <body>
-<div class="box">
-  <strong>[CARTRIDGE: STEP RUNNER]</strong> | <a href="games.html" style="color:#000;">&lt; Back to Game Cartridge Rack</a>
-</div>
 
 <div class="box">
-  <strong>STAGE:</strong> <span id="stage-val">1</span> |
-  <strong>BEST STAGE:</strong> <span id="best-val">1</span> |
-  <strong>HEARTS:</strong> <span id="hp-val">[&#9829;][&#9829;][&#9829;]</span>
+  <strong>[Cartridge: Step Runner]</strong> | <a href="games.html" style="color:#000;">&lt; Back to Game Cartridge Rack</a>
 </div>
 
-<div class="box">
-  <div style="font-size:11px; text-align:center;">
-    <strong>[P]</strong> = Runner | <strong>&#9650;</strong> = Spike (JUMP) | <strong>_</strong> = Pit (JUMP) | <strong>&#9668;</strong> = Drone (DUCK) | <strong>&#9873;</strong> = Goal
-  </div>
-  <div class="track-box" id="track-view">Loading stage...</div>
-  <div style="text-align:center; margin-top:8px;">
-    <button class="btn-dark" onclick="doMove('STEP')">[ STEP +1 ]</button>
-    <button class="btn-dark" onclick="doMove('JUMP')">[ JUMP +2 ]</button>
-    <button class="btn-dark" onclick="doMove('DUCK')">[ DUCK +1 ]</button>
-  </div>
-  <div style="text-align:center; margin-top:6px;">
-    <button class="btn" onclick="resetRun()">NEW RUN</button>
+<div class="box" id="hud-bar">Loading Track...</div>
+
+<div class="track" id="track-view"></div>
+
+<div class="box" id="run-log" style="background:#eee; font-size:12px;">
+  * Tap an action to advance 1 step! Jump pits/spikes, Slide under drones &amp; smash [=] crates!
+</div>
+
+<div class="box" style="text-align:center;">
+  <button class="btn-dark" onclick="doStep('jump')">^ JUMP / DOUBLE-JUMP</button>
+  <button class="btn" onclick="doStep('run')">&gt; SPRINT STEP</button>
+  <button class="btn-dark" onclick="doStep('slide')">v SLIDE-SMASH</button>
+  <div style="margin-top:6px; border-top:1px dashed #000; padding-top:6px;">
+    <button class="btn" onclick="initRunner()">RESTART RUN</button>
   </div>
 </div>
 
-<div class="box" id="log-box" style="background:#eee; font-size:12px; line-height:1.4;">
-  * Read the track ahead! JUMP clears spikes &amp; pits (+2 tiles). DUCK slides under drones (+1 tile).
-</div>
 <script>
-// Tile types: 0 = Safe Ground, 1 = Spike (JUMP), 2 = Pit (JUMP), 3 = High Drone (DUCK), 4 = Goal Flag
-var TRACK_LEN = 12;
-var track = [], pos = 0, hp = 3, stage = 1, bestStage = 1, over = false, pose = "STAND";
+// Rows: 0=High Air, 1=Mid Air, 2=Ground | Player col = 2 (track width = 12)
+// Entities: #=Spike, ^=Overhead Drone, ==Fragile Crate (Slide to smash!), _=Floor Pit, *=Coin, S=Shield, M=Magnet
+var BIOMES = ["ZONE 1: CYBER CITY", "ZONE 2: LASER FOUNDRY", "ZONE 3: VOID BRIDGE", "ZONE 4: OVERCLOCK CORE"];
+var W = 12, py = 2, jumpsUsed = 0, sliding = false, score = 0, best = 0;
+var shield = false, magnet = 0, over = false, rows = [[], [], []], floorRow = [];
 
-try { bestStage = parseInt(localStorage.getItem("koboweb_runner_best"), 10) || 1; } catch (e) {}
+try { best = parseInt(localStorage.getItem("kobo_step2_hi") || "0", 10) || 0; } catch (e) {}
 
-function setLog(html) { document.getElementById("log-box").innerHTML = html; }
+function setLog(t) { document.getElementById("run-log").innerHTML = t; }
 
-function buildStage() {
-  track = new Array(TRACK_LEN);
-  track[0] = 0;
-  track[1] = 0;
-  track[TRACK_LEN - 1] = 4;
-
-  var hazardChance = Math.min(0.75, 0.38 + (stage * 0.04));
-  for (var i = 2; i < TRACK_LEN - 1; i++) {
-    // Guarantee no impossible double-pit or double-spike traps
-    if (track[i - 1] === 1 || track[i - 1] === 2) {
-      track[i] = 0;
-    } else if (Math.random() < hazardChance) {
-      var pick = Math.floor(Math.random() * 3) + 1; // 1, 2, or 3
-      track[i] = pick;
-    } else {
-      track[i] = 0;
-    }
+function initRunner() {
+  py = 2; jumpsUsed = 0; sliding = false; score = 0; shield = false; magnet = 0; over = false;
+  rows = [[], [], []]; floorRow = [];
+  for (var x = 0; x < W; x++) {
+    rows[0].push("."); rows[1].push("."); rows[2].push("."); floorRow.push("=");
   }
-  pos = 0;
-  pose = "STAND";
+  setLog("* Run started! Double-Jump over pits/spikes, Slide-Smash [=] crates &amp; duck [^] drones!");
+  drawTrack();
 }
 
-function resetRun() {
-  stage = 1;
-  hp = 3;
-  over = false;
-  buildStage();
-  setLog("* Stage 1 started! Plan your jumps and ducks to reach the flag.");
-  drawRunner();
+function spawnColumn() {
+  var c0 = ".", c1 = ".", c2 = ".", fl = "=";
+  var r = Math.random();
+  if (r < 0.22) { c2 = "#"; c1 = "*"; }                  // Ground Spike + Mid Coin
+  else if (r < 0.40) { c1 = "^"; c2 = "*"; }             // Overhead Drone (Slide or Ground-Run!)
+  else if (r < 0.56) { c2 = "="; }                       // Fragile Crate (Slide-Smash for +40!)
+  else if (r < 0.70) { fl = "_"; c1 = "*"; }             // Floor Pit (Jump required!)
+  else if (r < 0.80) { c2 = "#"; c1 = "#"; c0 = "*"; }   // Tall Double-Spike (Double-Jump!)
+  else if (r < 0.88) { c1 = "S"; }                       // Shield Power-Up
+  else if (r < 0.95) { c0 = "M"; }                       // Magnet Power-Up
+  rows[0].push(c0); rows[1].push(c1); rows[2].push(c2); floorRow.push(fl);
 }
 
-function hurtPlayer(reason) {
-  hp--;
-  if (hp <= 0) {
-    hp = 0;
-    over = true;
-    setLog("<strong>WIPEOUT!</strong> " + reason + " Reached <strong>Stage " + stage + "</strong>. Tap NEW RUN!");
-  } else {
-    pos = 0;
-    pose = "STAND";
-    setLog("* <strong>OUCH!</strong> " + reason + " (-1 Heart) — Reset to start of Stage " + stage + "!");
-  }
-}
-
-function doMove(action) {
+function doStep(act) {
   if (over) return;
+  sliding = false;
+  var msg = "";
 
-  if (action === "STEP") {
-    pos += 1;
-    pose = "STAND";
-    if (pos >= TRACK_LEN - 1) { winStage(); return; }
-    var t1 = track[pos];
-    if (t1 === 1) hurtPlayer("Stepped right onto a SPIKE (&#9650;)!");
-    else if (t1 === 2) hurtPlayer("Walked straight into a PIT (_)!");
-    else if (t1 === 3) hurtPlayer("Bonked into a low DRONE (&#9668;) — DUCK next time!");
-    else setLog("* Stepped forward safely.");
-
-  } else if (action === "DUCK") {
-    pos += 1;
-    pose = "DUCK";
-    if (pos >= TRACK_LEN - 1) { winStage(); return; }
-    var t2 = track[pos];
-    if (t2 === 1) hurtPlayer("Ducked right into a SPIKE (&#9650;) — JUMP over those!");
-    else if (t2 === 2) hurtPlayer("Slid straight into a PIT (_) — JUMP over pits!");
-    else if (t2 === 3) setLog("* <strong>CLEAN SLIDE!</strong> Ducked right underneath the drone!");
-    else setLog("* Tucked and slid forward.");
-
-  } else if (action === "JUMP") {
-    var mid = pos + 1;
-    var land = pos + 2;
-    pose = "JUMP";
-
-    // Jumping over a drone at mid-air tile hits you!
-    if (mid < TRACK_LEN - 1 && track[mid] === 3) {
-      pos = mid;
-      hurtPlayer("Jumped mid-air straight into a DRONE (&#9668;)!");
-      drawRunner();
-      return;
-    }
-
-    if (land >= TRACK_LEN - 1) {
-      pos = TRACK_LEN - 1;
-      winStage();
-      return;
-    }
-
-    pos = land;
-    var tLand = track[pos];
-    if (tLand === 1) hurtPlayer("Landed directly on a SPIKE (&#9650;)!");
-    else if (tLand === 2) hurtPlayer("Landed right inside a PIT (_)!");
-    else if (tLand === 3) setLog("* Landed right under a drone — tap DUCK or STEP carefully!");
-    else if (track[mid] === 1 || track[mid] === 2) setLog("* <strong>NICE LEAP!</strong> Cleared the hazard!");
-    else setLog("* Leapt +2 tiles forward.");
-  }
-
-  drawRunner();
-}
-
-function winStage() {
-  stage++;
-  if (stage > bestStage) {
-    bestStage = stage;
-    try { localStorage.setItem("koboweb_runner_best", bestStage); } catch (e) {}
-  }
-  if (stage % 3 === 0 && hp < 3) {
-    hp++;
-    setLog("<strong>STAGE CLEARED!</strong> Bonus +1 Heart restored! Welcome to <strong>Stage " + stage + "</strong>!");
-  } else {
-    setLog("<strong>STAGE CLEARED!</strong> Entering <strong>Stage " + stage + "</strong> (hazards getting denser)!");
-  }
-  buildStage();
-  drawRunner();
-}
-
-function drawRunner() {
-  document.getElementById("stage-val").innerHTML = stage;
-  document.getElementById("best-val").innerHTML = bestStage;
-
-  var hStr = "";
-  for (var h = 0; h < 3; h++) hStr += (h < hp ? "[&#9829;]" : "[ ]");
-  document.getElementById("hp-val").innerHTML = hStr;
-
-  var topRow = "";
-  var botRow = "";
-  for (var i = 0; i < TRACK_LEN; i++) {
-    var t = track[i];
-    if (i === pos) {
-      if (pose === "DUCK") {
-        topRow += (t === 3 ? " &#9668; " : " . ");
-        botRow += "[p]";
-      } else {
-        topRow += " . ";
-        botRow += "[P]";
-      }
+  // 1. Vertical Movement Physics
+  if (act === "jump") {
+    if (jumpsUsed < 2) {
+      py = Math.max(0, py - 1);
+      jumpsUsed++;
+      msg = (jumpsUsed === 2) ? "* <strong>DOUBLE-JUMP!</strong>" : "* Jumped!";
     } else {
-      topRow += (t === 3 ? " &#9668; " : " . ");
-      if (t === 0) botRow += " = ";
-      else if (t === 1) botRow += " &#9650; ";
-      else if (t === 2) botRow += " _ ";
-      else if (t === 3) botRow += " = ";
-      else if (t === 4) botRow += "[&#9873;]";
+      py = Math.min(2, py + 1);
+      msg = "* Max air reached—descending!";
+    }
+  } else if (act === "slide") {
+    py = 2; jumpsUsed = 0; sliding = true;
+    msg = "* <strong>SLIDE-SMASH!</strong>";
+  } else {
+    if (py < 2) py++;
+    if (py === 2) jumpsUsed = 0;
+    msg = "* Sprinting...";
+  }
+
+  // 2. Scroll Track Left by 1 Step
+  rows[0].shift(); rows[1].shift(); rows[2].shift(); floorRow.shift();
+  spawnColumn();
+  score += 10;
+
+  // 3. Coin Magnet Pull
+  if (magnet > 0) {
+    magnet--;
+    for (var r = 0; r < 3; r++) {
+      if (rows[r][2] === "*") { rows[r][2] = "."; score += 25; msg = "* <strong>MAGNET</strong> pulled a Coin (+25)!"; }
     }
   }
 
-  document.getElementById("track-view").innerHTML =
-    "<div style='margin-bottom:4px;'>" + topRow + "</div>" +
-    "<div>" + botRow + "</div>";
+  // 4. Collision & Pickup Check at Player Column (x = 2)
+  var cell = rows[py][2];
+  var fl = floorRow[2];
+
+  if (cell === "*") {
+    rows[py][2] = "."; score += 25;
+    msg = "* Grabbed <strong>[*] COIN</strong> (+25 pts)!";
+  } else if (cell === "S") {
+    rows[py][2] = "."; shield = true;
+    msg = "<strong>* SHIELD EQUIPPED!</strong> Next crash absorbed!";
+  } else if (cell === "M") {
+    rows[py][2] = "."; magnet = 8;
+    msg = "<strong>* MAGNET ACTIVE (8 steps)!</strong> Auto-collects all coins!";
+  } else if (cell === "=" && sliding) {
+    rows[py][2] = "."; score += 40;
+    msg = "<strong>* CRATE SMASHED! (+40 BONUS PTS)</strong>";
+  } else if ((py === 2 && fl === "_") || cell === "#" || cell === "^" || cell === "=") {
+    if (shield) {
+      shield = false;
+      rows[py][2] = ".";
+      if (py === 2 && fl === "_") floorRow[2] = "=";
+      msg = "<strong>* SHIELD SAVED YOU FROM CRASH!</strong>";
+    } else {
+      over = true;
+      msg = "<strong>WIPEOUT!</strong> Final Score: " + score + ". Tap RESTART RUN!";
+    }
+  }
+
+  if (score > best) { best = score; try { localStorage.setItem("kobo_step2_hi", "" + best); } catch (e) {} }
+  setLog(msg);
+  drawTrack();
 }
 
-resetRun();
+function drawTrack() {
+  var biome = BIOMES[Math.min(BIOMES.length - 1, Math.floor(score / 300))];
+  document.getElementById("hud-bar").innerHTML =
+    "<strong>" + biome + "</strong><br>" +
+    "SCORE: <strong>" + score + "</strong> | BEST: <strong>" + best + "</strong> | " +
+    "SHIELD: <strong>" + (shield ? "[ON]" : "[OFF]") + "</strong>" + (magnet > 0 ? " | MAGNET: <strong>" + magnet + "</strong>" : "");
+
+  var sprite = over ? "[X]" : (sliding ? "(__)" : (shield ? "(@)" : "[@]"));
+  var html = "";
+  for (var r = 0; r < 3; r++) {
+    var line = "";
+    for (var x = 0; x < W; x++) {
+      if (r === py && x === 2) line += "<strong>" + sprite + "</strong>";
+      else {
+        var ch = rows[r][x];
+        if (ch === "#") line += "/#\\";
+        else if (ch === "^") line += "{^}";
+        else if (ch === "=") line += "[=]";
+        else if (ch === "*") line += " * ";
+        else if (ch === "S") line += "[S]";
+        else if (ch === "M") line += "[M]";
+        else line += " . ";
+      }
+    }
+    html += line + "<br>";
+  }
+  var flLine = "";
+  for (var f = 0; f < W; f++) flLine += (floorRow[f] === "_" ? "   " : "===");
+  html += "<strong>" + flLine + "</strong><br>";
+  html += "<span style='font-size:11px;'>/#\\Spike  {^}Drone  [=]Crate(Slide!)  *Coin  [S]Shield  [M]Magnet</span>";
+  document.getElementById("track-view").innerHTML = html;
+}
+
+initRunner();
 </script>
 </body>
 </html>
