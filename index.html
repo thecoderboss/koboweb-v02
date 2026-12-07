@@ -173,7 +173,20 @@
             // If memory is blocked, just show default boot panel safely
         }
     }
-
+    
+    document.getElementById("kobo-form").onsubmit = function(e) {
+    e.preventDefault();
+    var form = this;
+    var xhr = new XMLHttpRequest();
+    xhr.open("POST", form.action, true);
+    xhr.setRequestHeader("Accept", "application/json");
+    xhr.onreadystatechange = function() {
+        if (xhr.readyState === 4) {
+            window.location.href = "/thanks";
+        }
+    };
+    xhr.send(new FormData(form));
+};
     // Auto-run the system check the millisecond the page mounts
     checkCabinetSystemState();
 </script>
