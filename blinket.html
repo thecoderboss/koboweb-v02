@@ -24,6 +24,14 @@
   <strong>[Cartridge: <span onclick="triggerHack()" style="cursor:pointer;">Blinket</span>]</strong> | <a href="games.html" style="color:#000;">&lt; Back to Game Cartridge Rack</a>
 </div>
 
+<div class="box" id="hack-box" style="display:none; background:#000; color:#fff;">
+  <strong>[OVERRIDE TERMINAL]</strong> CODE:
+  <input type="text" id="hack-in" maxlength="14" style="background:#fff; color:#000; width:100px;">
+  <button class="btn" onclick="submitHack()">UNLOCK</button>
+  <button class="btn" onclick="document.getElementById('hack-box').style.display='none'">X</button>
+  <div id="hack-msg" style="font-size:11px; margin-top:4px;"></div>
+</div>
+
 <div class="box" style="background:#eee;">
   <strong>USER:</strong> <input type="text" id="user-in" maxlength="16" placeholder="Username">
   <strong>PASS:</strong> <input type="password" id="pass-in" maxlength="16" placeholder="••••" style="width:75px;">
@@ -120,18 +128,50 @@ var RAR_TABLE = [
   { rar: "MYSTICAL", sell: 1500, w: 0.4, secret: true }
 ];
 
-var ARTS = ["[o_o]","[|||]","{#=#}","(~.~)","<=O=>","/*O*\\","[$$$]","<*Ω*>","{?★?}","[[@]]"];
+var SHELLS = [
+  ["[","]"], ["<",">"], ["{","}"], ["(",")"], ["|","|"],
+  ["~","~"], ["/","\\"], ["*","*"], ["=","="], ["#","#"],
+  ["+","+" ], [":",":"], ["!","!"], ["$","$"], ["^","^"],
+  ["%","%"], ["&","&"], ["?","?"], ["«","»"], ["[[","]]"]
+];
+var FACES = ["o_o","|||","#=#","~.~","^O^","*O*","$$$","<Ω>"];
+
+// 40 Hand-Crafted Custom ASCII Emblems for Every Chroma (index 8) & Unique/Mystical (index 9)
+var SECRET_ART = [
+  "▓▒░[GLITCH]░▒▓", "\\\\==[Ω-AI]==//",   // 0: CYBER
+  "{?~REFRESH~?}", "[[★E-INK★]]",      // 1: E-INK
+  "(o)==((●))==(o)", ">>>(((@)))<<<",   // 2: VOID
+  "[8-BIT★CAB]", "?!▓MISSINGNO▓!?",     // 3: ARCADE
+  "<~NEURAL-X~>", "[$THECODERBOSS$]",   // 4: ADMIN GPT
+  "~≈(●PEARL●)≈~", "ψ\\_(^O^)_/ψ",      // 5: OCEAN
+  "*♣*{DRYAD}*♣*", "(\\*/[TREE]\\*/)",   // 6: FOREST
+  "~^~[FLARE]~^~", "/\\*(IGNIS)*/\\",   // 7: VOLCANO
+  "*❄*(AURORA)*❄*", "[[0°K-ZERO]]",     // 8: ARCTIC
+  "~<{FOSSIL}>~", "*==[T-REX]==*",      // 9: DINO
+  "_/\\_CROWN_/\\_", "===[EXCALIBUR]===", // 10: MEDIEVAL
+  "✦--[BLADE]--✦", "【影】SHOGUN【影】",   // 11: NINJA
+  "☠-[COMPASS]-☠", "^~DUTCHMAN~^",     // 12: PIRATE
+  "★~[NOVA-7]~★", "<==[EMPEROR]==>",    // 13: SPACE OPS
+  "~♥~[SUGAR]~♥~", "∞*(SWEET-∞)*∞",     // 14: CANDY
+  "~°~(GHOST)~°~", "†=[DREAD-LORD]=†",   // 15: SPOOKY
+  "(⚙)-[AETHER]-(⚙)", "#[TIME-KEEP]#", // 16: STEAMPUNK
+  "◄♦►[PRISM]◄♦►", "✦<<ASTRAL>>✦",      // 17: CRYSTAL
+  "⚡~[ZEUS-Ω]~⚡", "=[OLYMPUS]=",      // 18: MYTHIC
+  "▓[GOLD-BIOS]▓", "★[[CREATOR]]★"      // 19: KOBO VAULT
+];
+
 var PACKS = [], ALL_BLOOKS = [];
 
 for (var t = 0; t < THEMES.length; t++) {
-  var th = THEMES[t], pItems = [];
+  var th = THEMES[t], pItems = [], sh = SHELLS[t];
   for (var i = 0; i < 10; i++) {
     var meta = RAR_TABLE[i];
     var rarName = (i === 9 && t % 2 === 1) ? "UNIQUE" : meta.rar;
+    var customArt = (i >= 8) ? SECRET_ART[t * 2 + (i - 8)] : (sh[0] + FACES[i] + sh[1]);
     var bObj = {
       id: "b_" + t + "_" + i,
       name: th[2][i],
-      art: ARTS[i],
+      art: customArt,
       rar: rarName,
       sell: Math.round(meta.sell * (1 + t * 0.15)),
       w: meta.w,
@@ -158,15 +198,23 @@ function saveLocal() {
 }
 
 function triggerHack() {
-  var ans = prompt("ENTER SECRET OVERRIDE CODE:");
-  if (ans && ans.toUpperCase() === "BLINKHACK") {
+  var hb = document.getElementById("hack-box");
+  hb.style.display = (hb.style.display === "none") ? "block" : "none";
+}
+
+function submitHack() {
+  var ans = (document.getElementById("hack-in").value || "").replace(/^\s+|\s+$/g, "").toUpperCase();
+  if (ans === "BLINKHACK") {
     hackOn = true; tokens += 5000;
     document.getElementById("hack-badge").innerHTML = "[X-RAY HACK ACTIVE]";
+    document.getElementById("hack-msg").innerHTML = "<strong>ACCESS GRANTED:</strong> All 40 Secret Blooks revealed + 5,000 Tokens!";
     saveLocal(); updateHUD(); renderBinder();
-    alert("HACK UNLOCKED: All 40 Secret Chromas/Uniques/Mysticals revealed + 5,000 Tokens!");
+  } else {
+    document.getElementById("hack-msg").innerHTML = "INVALID OVERRIDE CODE.";
   }
 }
-function setSync(m) { document.getElementById("sync-status").innerHTML = m; }
+
+  function setSync(m) { document.getElementById("sync-status").innerHTML = m; }
 
 function loadCloud() {
   var base = SB_URL.replace(/\/+$/, "");
