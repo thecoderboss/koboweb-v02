@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BLINKET PRO // Desktop Edition</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: 'Segoe UI', system-ui, sans-serif; background: #0d1117; color: #f0f6fc; }
+  header { background: linear-gradient(90deg, #161b22, #1f2937); border-bottom: 2px solid #30363d; padding: 14px 20px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
+  .brand { font-size: 20px; font-weight: 800; letter-spacing: 1px; color: #58a6ff; }
+  .brand span { color: #f778ba; cursor: pointer; }
+  .nav-tabs button, .btn { background: #21262d; color: #f0f6fc; border: 1px solid #30363d; padding: 8px 14px; border-radius: 8px; font-weight: 700; cursor: pointer; transition: 0.15s; }
+  .nav-tabs button:hover, .btn:hover { background: #30363d; transform: translateY(-1px); }
+  .nav-tabs button.active, .btn-primary { background: #238636; border-color: #2ea043; color: #fff; }
+  .btn-primary:hover { background: #2ea043; }
+  .btn-accent { background: #8957e5; border-color: #a371f7; color: #fff; }
+  .container { max-width: 1120px; margin: 18px auto; padding: 0 16px; }
+  .panel { background: #161b22; border: 1px solid #30363d; border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+  .sync-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  input { background: #0d1117; color: #fff; border: 1px solid #30363d; padding: 8px 10px; border-radius: 8px; font-family: inherit; }
+  .stats-row { display: flex; flex-wrap: wrap; gap: 16px; font-size: 16px; font-weight: 700; }
+  .stat-pill { background: #0d1117; border: 1px solid #30363d; padding: 8px 14px; border-radius: 10px; }
+  .spam-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-top: 14px; }
+  .spam-btn { background: linear-gradient(135deg, #1f6feb, #8957e5); border: none; color: #fff; font-size: 18px; font-weight: 800; padding: 28px 12px; border-radius: 14px; cursor: pointer; box-shadow: 0 5px 0 #113a7a; transition: 0.08s; }
+  .spam-btn:active { transform: translateY(4px); box-shadow: 0 1px 0 #113a7a; }
+  .grid-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; }
+  .card { background: #0d1117; border: 2px solid #30363d; border-radius: 12px; padding: 14px; text-align: center; transition: 0.2s; }
+  .card:hover { transform: translateY(-3px); }
+  .art { margin: 8px auto; }
+  /* Rarity Colors */
+  .r-Uncommon { border-color: #3fb950; color: #3fb950; }
+  .r-Rare { border-color: #58a6ff; color: #58a6ff; }
+  .r-Epic { border-color: #a371f7; color: #a371f7; }
+  .r-Legendary { border-color: #d29922; color: #e3b341; box-shadow: 0 0 12px rgba(210,153,34,0.25); }
+  .r-Chroma { border-color: #39c5cf; color: #56d4dd; box-shadow: 0 0 15px rgba(57,197,207,0.35); }
+  .r-UNIQUE { border-color: #f85149; color: #ff7b72; box-shadow: 0 0 18px rgba(248,81,73,0.4); }
+  .r-MYSTICAL { border-color: #f778ba; color: #ff9bce; box-shadow: 0 0 22px rgba(247,120,186,0.55); }
+  @keyframes shake { 0%,100%{transform:rotate(0deg)} 25%{transform:rotate(-5deg) scale(1.04)} 75%{transform:rotate(5deg) scale(1.04)} }
+  .shaking { animation: shake 0.35s ease-in-out; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">BLINKET <span onclick="toggleHack()">PRO</span> // DESKTOP</div>
+  <div class="nav-tabs">
+    <button id="nav-farm" class="active" onclick="showTab('farm')">1. Token Farm</button>
+    <button id="nav-upg" onclick="showTab('upg')">2. Upgrades</button>
+    <button id="nav-pack" onclick="showTab('pack')">3. 20 Packs</button>
+    <button id="nav-bind" onclick="showTab('bind')">4. Blook Binder</button>
+    <button onclick="toggleMute()" id="mute-btn">SFX: ON</button>
+    <a href="blinket.html"><button>E-Ink Mode</button></a>
+  </div>
+</header>
+
+<div class="container">
+  <div id="hack-panel" class="panel" style="display:none; border-color:#f778ba;">
+    <strong>[OVERRIDE TERMINAL]</strong> Enter Code:
+    <input type="text" id="hack-in" placeholder="BLINKHACK">
+    <button class="btn-accent" onclick="submitHack()">UNLOCK</button>
+    <span id="hack-msg" style="margin-left:10px; font-size:13px;"></span>
+  </div>
+
+  <div class="panel">
+    <div class="sync-bar">
+      <strong>CLOUD SAVE:</strong>
+      <input type="text" id="user-in" placeholder="Username">
+      <input type="password" id="pass-in" placeholder="Passcode">
+      <button class="btn-primary" onclick="loadCloud()">LOAD</button>
+      <button class="btn" onclick="saveCloud()">SAVE</button>
+      <button class="btn-accent" onclick="loadTop()">TOP 5 LEADERBOARD</button>
+      <span id="sync-status" style="font-size:13px; color:#8b949e;">Compatible with Kobo Blinket saves!</span>
+    </div>
+    <div id="top-board" style="display:none; margin-top:10px; padding-top:10px; border-top:1px solid #30363d; font-size:14px;"></div>
+  </div>
+
+  <div class="panel stats-row">
+    <div class="stat-pill">TOKENS: <span id="tok-disp" style="color:#e3b341;">100</span></div>
+    <div id="hidden" class="stat-pill">AUTO-MINER: +<span id="pps-disp" style="color:#3fb950;">0</span> / 2s</div>
+    <div class="stat-pill">TAP POWER: +<span id="pwr-lbl" style="color:#58a6ff;">15</span></div>
+    <div class="stat-pill">BLOOKS: <span id="col-cnt" style="color:#f778ba;">0/160</span></div>
+  </div>
+
+  <div id="tab-farm" class="panel">
+    <div style="color:#8b949e; font-size:13px;">Spam any button below to farm Tokens! Secret Chromas, Uniques &amp; Mysticals stay hidden in the Binder until unlocked.</div>
+    <div class="spam-grid">
+      <button class="spam-btn" onclick="spamTap()">+ FARM TOKENS</button>
+      <button class="spam-btn" onclick="spamTap()">+ FARM TOKENS</button>
+      <button class="spam-btn" onclick="spamTap()">+ FARM TOKENS</button>
+      <button class="spam-btn" onclick="spamTap()">+ FARM TOKENS</button>
+    </div>
+  </div>
+
+  <div id="tab-upg" class="panel" style="display:none;">
+    <h3 style="margin-top:0;">Farm Upgrades</h3>
+    <div id="upg-list" class="grid-cards"></div>
+  </div>
+
+  <div id="tab-pack" class="panel" style="display:none;">
+    <div id="pack-result" class="panel" style="display:none; background:#0d1117; text-align:center;"></div>
+    <div id="packs-list" class="grid-cards"></div>
+  </div>
+
+  <div id="tab-bind" class="panel" style="display:none;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+      <h3 style="margin:0;">Your Blook Collection</h3>
+      <button class="btn-accent" onclick="sellDupes()">Sell All Duplicates</button>
+    </div>
+    <div id="binder-grid" class="grid-cards"></div>
+  </div>
+</div>
+
+<script>
+const SB_URL = "https://hzcnqfzyehoctkviyfwf.supabase.co";
+const SB_KEY = "sb_publishable_mEl59NFDbz1V7YS_kO_OTw_4PnkhrNT";
+let tokens = 100, tapPwr = 15, autoPps = 0, owned = {}, curUser = "", curPass = "", hackOn = false, muted = false;
+
+// Retro Web Audio Synthesizer (Zero external sound files needed!)
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+function playTone(freq, dur, type = "sine", delay = 0) {
+  if (muted) return;
+  try {
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+    osc.type = type; osc.frequency.setValueAtTime(freq, audioCtx.currentTime + delay);
+    gain.gain.setValueAtTime(0.12, audioCtx.currentTime + delay);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + delay + dur);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(audioCtx.currentTime + delay); osc.stop(audioCtx.currentTime + delay + dur);
+  } catch (e) {}
+}
+function playFanfare(isSecret) {
+  if (isSecret) { [523, 659, 784, 1046, 1318].forEach((f, i) => playTone(f, 0.25, "triangle", i * 0.08)); }
+  else { [440, 554, 659].forEach((f, i) => playTone(f, 0.16, "sine", i * 0.06)); }
+}
+function toggleMute() { muted = !muted; document.getElementById("mute-btn").textContent = muted ? "SFX: OFF" : "SFX: ON"; }
+
+const UPGRADES = [
+  { id: "tap1", name: "Turbo Finger (+35/tap)", cost: 150, type: "tap", val: 35 },
+  { id: "min1", name: "Kobo Scraper (+30/tap)", cost: 250, type: "tap", val: 30 },
+  { id: "tap2", name: "Macro Clicker (+120/tap)", cost: 850, type: "tap", val: 120 },
+  { id: "min2", name: "Cloud Bot Farm (+150/tap)", cost: 1600, type: "tap", val: 150 },
+  { id: "tap3", name: "Overclock Tap (+450/tap)", cost: 4500, type: "tap", val: 450 }
+];
+
+const THEMES = [
+  ["CYBER", 25, ["Bit-Bot","RAM Stick","Logic Gate","Pixel Bug","Neon Drone","Overclock GPU","Mainframe","Quantum Core","PRISM GLITCH","OMEGA AI"]],
+  ["E-INK", 30, ["Paper Page","Stylus Nib","Page Flip","Mono Font","Libra Frame","Clara Core","Sage Pro","Elipsa Master","PHANTOM REFRESH","ETERNAL E-INK"]],
+  ["VOID", 40, ["Space Dust","Meteor","Moon Rock","Comet Tail","Scout UFO","Star Cruiser","Nebula Eye","Supernova","EVENT HORIZON","SINGULARITY"]],
+  ["ARCADE", 45, ["Insert Coin","Pixel Heart","Joystick","8-Bit Shield","DMG Cart","Boss Token","High Score","Arwing Ace","CHROMA CABINET","MISSINGNO_02"]],
+  ["ADMIN GPT", 55, ["Helper Bot","Prompt Node","Token Cube","Syntax Gear","idkGPT","shadowGPT","celiaseesallGPT","Architect AI","NEURAL OVERLORD","THECODERBOSS"]],
+  ["OCEAN", 60, ["Sea Shell","Clownfish","Starfish","Jellyfish","Manta Ray","Reef Shark","Giant Squid","Leviathan","ABYSSAL PEARL","POSEIDON CORE"]],
+  ["FOREST", 65, ["Acorn","Moss Toad","Pine Fox","Barn Owl","Timber Wolf","Stag Spirit","Ancient Ent","Forest Wyrm","EMERALD DRYAD","WORLD TREE"]],
+  ["VOLCANO", 75, ["Ash Imp","Ember Bat","Lava Slime","Magma Golem","Obsidian Knight","Pyro Drake","Core Titan","Phoenix Lord","SOLAR FLARE","IGNIS GOD"]],
+  ["ARCTIC", 85, ["Snowflake","Ice Cube","Frost Hare","Penguin","Snow Leopard","Glacier Bear","Yeti King","Blizzard Wyrm","AURORA SPIRIT","ABSOLUTE ZERO"]],
+  ["DINO", 95, ["Amber Egg","Compy","Triceratops","Stegosaurus","Pteranodon","Velociraptor","Spinosaurus","T-Rex King","FOSSIL CHROMA","METEOR REX"]],
+  ["MEDIEVAL", 110, ["Wooden Shield","Squire","Crossbow","Iron Knight","Royal Guard","Griffin","Siege Dragon","Grand Paladin","SPECTRAL CROWN","EXCALIBUR"]],
+  ["NINJA", 125, ["Smoke Bomb","Shuriken","Kunai","Shadow Cat","Shinobi","Kunoichi","Oni Mask","Kage Master","PHANTOM BLADE","VOID SHOGUN"]],
+  ["PIRATE", 140, ["Doubloon","Parrot","Cutlass","Cannonball","First Mate","Ghost Ship","Kraken Tentacle","Pirate King","CURSED COMPASS","FLYING DUTCHMAN"]],
+  ["SPACE OPS", 160, ["Astro Helmet","Rover","Satellite","Laser Rifle","Space Marine","Warp Drive","Star Station","Galaxy Titan","STARLIGHT NOVA","COSMIC EMPEROR"]],
+  ["CANDY", 180, ["Gumdrop","Lollipop","Gummy Bear","Donut Ring","Choco Knight","Cotton Cloud","Sugar Dragon","Candy Monarch","PRISM SUGAR","SWEET INFINITY"]],
+  ["SPOOKY", 200, ["Bat Wing","Pumpkin","Skeleton","Zombie","Vampire","Werewolf","Banshee","Grim Reaper","GHOSTLY CHROMA","LORD OF DREAD"]],
+  ["STEAMPUNK", 225, ["Brass Gear","Copper Pipe","Steam Valve","Clockwork Owl","Airship","Tesla Coil","Automaton","Chrono Lord","AETHER ENGINE","TIME KEEPER"]],
+  ["CRYSTAL", 250, ["Quartz Shard","Topaz","Amethyst","Emerald","Sapphire","Ruby Core","Diamond","Prism Golem","RAINBOW PRISM","ASTRAL GEM"]],
+  ["MYTHIC", 300, ["Pegasus","Minotaur","Centaur","Medusa","Cerberus","Hydra","Chimera","Titan","CELESTIAL ZEUS","OLYMPUS OMEGA"]],
+  ["KOBO VAULT", 400, ["BIOS Chip","Cartridge Pin","Wifi Packet","Cache Block","Hacked Kernel","Root Access","Cloud Server","Hyper Core","GOLDEN FIRMWARE","CREATOR KOBO"]]
+];
+
+const RAR_TABLE = [
+  { rar: "Uncommon", sell: 5, w: 15 }, { rar: "Uncommon", sell: 5, w: 15 },
+  { rar: "Uncommon", sell: 6, w: 14 }, { rar: "Uncommon", sell: 6, w: 14 },
+  { rar: "Rare", sell: 18, w: 12 },    { rar: "Rare", sell: 20, w: 12 },
+  { rar: "Epic", sell: 50, w: 10 },    { rar: "Legendary", sell: 150, w: 6.1 },
+  { rar: "Chroma", sell: 450, w: 1.5, secret: true },
+  { rar: "MYSTICAL", sell: 1500, w: 0.4, secret: true }
+];
+
+const PALETTES = [
+  ["#00f5d4","#00bbf9"], ["#94a3b8","#334155"], ["#7209b7","#3a0ca3"], ["#f72585","#b5179e"], ["#f59e0b","#b45309"],
+  ["#0077b6","#00b4d8"], ["#2d6a4f","#52b788"], ["#dc2626","#f97316"], ["#38bdf8","#bae6fd"], ["#65a30d","#a3e635"],
+  ["#eab308","#713f12"], ["#1e293b","#ef4444"], ["#0f172a","#eab308"], ["#3b82f6","#1d4ed8"], ["#ec4899","#f472b6"],
+  ["#581c87","#9333ea"], ["#b45309","#d97706"], ["#06b6d4","#ec4899"], ["#fbbf24","#fef08a"], ["#10b981","#059669"]
+];
+
+function makeBlookSVG(t, i, isSecret) {
+  const [c1, c2] = PALETTES[t];
+  const gid = `g_${t}_${i}`;
+  const eyeStyle = [
+    `<circle cx="32" cy="46" r="6" fill="#fff"/><circle cx="58" cy="46" r="6" fill="#fff"/><circle cx="33" cy="46" r="3" fill="#111"/><circle cx="59" cy="46" r="3" fill="#111"/>`,
+    `<rect x="24" y="42" width="16" height="7" rx="3" fill="#111"/><rect x="50" y="42" width="16" height="7" rx="3" fill="#111"/><line x1="40" y1="45" x2="50" y2="45" stroke="#111" stroke-width="3"/>`,
+    `<polygon points="24,42 40,47 24,50" fill="#fff"/><polygon points="66,42 50,47 66,50" fill="#fff"/>`,
+    `<circle cx="32" cy="45" r="7" fill="#fef08a"/><circle cx="58" cy="45" r="7" fill="#fef08a"/><circle cx="32" cy="45" r="3" fill="#dc2626"/><circle cx="58" cy="45" r="3" fill="#dc2626"/>`,
+    `<path d="M25 48 Q32 38 39 48" stroke="#fff" stroke-width="4" fill="none"/><path d="M51 48 Q58 38 65 48" stroke="#fff" stroke-width="4" fill="none"/>`
+  ][(t + i) % 5];
+
+  const hat = i >= 8
+    ? `<polygon points="22,22 32,8 45,20 58,8 68,22" fill="#fde047" stroke="#ca8a04" stroke-width="2"/><circle cx="45" cy="14" r="3" fill="#f43f5e"/>`
+    : (i >= 6 ? `<rect x="26" y="14" width="38" height="8" rx="4" fill="#fbbf24"/>` : "");
+
+  const aura = isSecret
+    ? `<circle cx="45" cy="48" r="41" fill="none" stroke="#f472b6" stroke-width="3" stroke-dasharray="6 4"/>` : "";
+
+  return `<svg width="86" height="86" viewBox="0 0 90 90" style="display:block;margin:0 auto;">
+    <defs><linearGradient id="${gid}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${c1}"/><stop offset="100%" stop-color="${c2}"/></linearGradient></defs>
+    ${aura}
+    <rect x="14" y="20" width="62" height="58" rx="16" fill="url(#${gid})" stroke="#fff" stroke-width="2.5"/>
+    ${hat}
+    ${eyeStyle}
+    <path d="M35 61 Q45 ${(i % 2 === 0) ? 70 : 56} 55 61" stroke="#fff" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+  </svg>`;
+}
+
+const PACKS = [], ALL_BLOOKS = [];
+THEMES.forEach((th, t) => {
+  const pItems = [];
+  for (let i = 0; i < 10; i++) {
+    const meta = RAR_TABLE[i];
+    const bObj = {
+      id: `b_${t}_${i}`,
+      name: th[2][i],
+      art: makeBlookSVG(t, i, !!meta.secret),
+      rar: (i === 9 && t % 2 === 1) ? "UNIQUE" : meta.rar,
+      sell: Math.round(meta.sell * (1 + t * 0.15)),
+      w: meta.w,
+      secret: !!meta.secret
+    };
+    pItems.push(bObj);
+    ALL_BLOOKS.push(bObj);
+  }
+  PACKS.push({ id: `pk_${t}`, name: `${th[0]} PACK`, cost: th[1], items: pItems });
+});
+try {
+  const loc = JSON.parse(localStorage.getItem("blinket_v3") || "null");
+  if (loc) {
+    tokens = loc.tokens || 100; tapPwr = loc.tapPwr || 15; autoPps = loc.autoPps || 0;
+    owned = loc.owned || {}; curUser = loc.user || ""; curPass = loc.pass || ""; hackOn = !!loc.hack;
+  }
+  if (curUser) document.getElementById("user-in").value = curUser;
+  if (curPass) document.getElementById("pass-in").value = curPass;
+} catch (e) {}
+
+function saveLocal() {
+  try { localStorage.setItem("blinket_v3", JSON.stringify({ tokens, tapPwr, autoPps, owned, user: curUser, pass: curPass, hack: hackOn })); } catch (e) {}
+}
+
+function setSync(msg) { document.getElementById("sync-status").innerHTML = msg; }
+
+function toggleHack() {
+  const hp = document.getElementById("hack-panel");
+  hp.style.display = hp.style.display === "none" ? "block" : "none";
+}
+
+function submitHack() {
+  const code = (document.getElementById("hack-in").value || "").trim().toUpperCase();
+  if (code === "BLINKHACK") {
+    hackOn = true; tokens += 5000;
+    document.getElementById("hack-msg").innerHTML = "<strong style='color:#f778ba;'>X-RAY HACK ACTIVE! All 40 Secret Blooks revealed + 5,000 Tokens!</strong>";
+    playFanfare(true); saveLocal(); updateHUD(); renderBinder();
+  } else {
+    document.getElementById("hack-msg").textContent = "Invalid override code.";
+  }
+}
+
+async function loadCloud() {
+  const base = SB_URL.replace(/\/+$/, "");
+  const u = (document.getElementById("user-in").value || "").replace(/[^a-zA-Z0-9_-]/g, "").toLowerCase();
+  const p = (document.getElementById("pass-in").value || "").trim();
+  if (!u || !p) { setSync("Enter BOTH Username and Passcode first!"); return; }
+  setSync(`Checking credentials for ${u}...`);
+  try {
+    const res = await fetch(`${base}/rest/v1/blinket_saves?username=eq.${encodeURIComponent(u)}&select=*`, {
+      headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}` }
+    });
+    const rows = await res.json();
+    if (rows && rows.length > 0) {
+      if (rows[0].passcode && rows[0].passcode !== p) {
+        setSync("<strong style='color:#f85149;'>ACCESS DENIED: Wrong passcode!</strong>"); return;
+      }
+      curUser = u; curPass = p; tokens = rows[0].tokens; owned = rows[0].blooks || {};
+      saveLocal(); updateHUD(); renderBinder(); playFanfare(false);
+      setSync(`<strong style='color:#3fb950;'>Unlocked ${u}!</strong> (${tokens.toLocaleString()} Tokens synced)`);
+    } else {
+      curUser = u; curPass = p; saveCloud();
+    }
+  } catch (e) { setSync("Cloud load failed."); }
+}
+
+async function saveCloud() {
+  const base = SB_URL.replace(/\/+$/, "");
+  const u = (document.getElementById("user-in").value || curUser).replace(/[^a-zA-Z0-9_-]/g, "").toLowerCase();
+  const p = (document.getElementById("pass-in").value || curPass).trim();
+  if (!u || !p) { setSync("Enter BOTH Username and Passcode first!"); return; }
+  setSync(`Saving ${u}...`);
+  try {
+    const chk = await fetch(`${base}/rest/v1/blinket_saves?username=eq.${encodeURIComponent(u)}&select=passcode`, {
+      headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}` }
+    });
+    const rows = await chk.json();
+    if (rows && rows.length > 0 && rows[0].passcode && rows[0].passcode !== p) {
+      setSync("<strong style='color:#f85149;'>SAVE BLOCKED: Wrong passcode!</strong>"); return;
+    }
+    curUser = u; curPass = p; saveLocal();
+    const res = await fetch(`${base}/rest/v1/blinket_saves`, {
+      method: "POST",
+      headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}`, "Content-Type": "application/json", Prefer: "resolution=merge-duplicates" },
+      body: JSON.stringify({ username: u, passcode: p, tokens, blooks: owned })
+    });
+    setSync(res.ok ? `<strong style='color:#3fb950;'>Saved ${u} to Supabase!</strong>` : `Save failed (${res.status})`);
+  } catch (e) { setSync("Cloud save error."); }
+}
+
+async function loadTop() {
+  const base = SB_URL.replace(/\/+$/, ""), tb = document.getElementById("top-board");
+  tb.style.display = "block"; tb.textContent = "Loading Top 5...";
+  try {
+    const res = await fetch(`${base}/rest/v1/blinket_saves?select=username,tokens&order=tokens.desc&limit=5`, {
+      headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}` }
+    });
+    const rows = await res.json();
+    tb.innerHTML = "<strong>TOP 5 PLAYERS:</strong> " + rows.map((r, i) => `#${i + 1} <span style="color:#58a6ff;">${r.username}</span> (${Number(r.tokens).toLocaleString()})`).join(" &nbsp;|&nbsp; ");
+  } catch (e) { tb.textContent = "Failed to load leaderboard."; }
+}
+
+function showTab(t) {
+  ["farm", "upg", "pack", "bind"].forEach(id => {
+    document.getElementById(`tab-${id}`).style.display = id === t ? "block" : "none";
+    document.getElementById(`nav-${id}`).classList.toggle("active", id === t);
+  });
+  if (t === "upg") renderUpgrades();
+  if (t === "pack") renderPacks();
+  if (t === "bind") renderBinder();
+}
+
+function updateHUD() {
+  let unlocked = 0, visible = 0;
+  ALL_BLOOKS.forEach(b => {
+    const cnt = owned[b.id] || 0;
+    if (cnt > 0) unlocked++;
+    if (!b.secret || cnt > 0 || hackOn) visible++;
+  });
+  document.getElementById("tok-disp").textContent = tokens.toLocaleString();
+  document.getElementById("pps-disp").textContent = autoPps.toLocaleString();
+  document.getElementById("pwr-lbl").textContent = tapPwr.toLocaleString();
+  document.getElementById("col-cnt").textContent = `${unlocked}/${visible}`;
+}
+
+function spamTap() {
+  tokens += tapPwr;
+  playTone(580 + Math.random() * 180, 0.06, "triangle");
+  updateHUD(); saveLocal();
+}
+
+function renderUpgrades() {
+  document.getElementById("upg-list").innerHTML = UPGRADES.map(u => `
+    <div class="card">
+      <strong>${u.name}</strong>
+      <div style="color:#8b949e; margin:8px 0;">Cost: ${u.cost.toLocaleString()} Tokens</div>
+      <button class="btn-primary" onclick="buyUpg('${u.id}')">Upgrade</button>
+    </div>
+  `).join("");
+}
+
+function buyUpg(id) {
+  const u = UPGRADES.find(x => x.id === id);
+  if (!u || tokens < u.cost) return;
+  tokens -= u.cost;
+  if (u.type === "tap") tapPwr += u.val; else autoPps += u.val;
+  u.cost = Math.round(u.cost * 1.6);
+  playFanfare(false); updateHUD(); renderUpgrades(); saveLocal();
+}
+
+function renderPacks() {
+  document.getElementById("packs-list").innerHTML = PACKS.map(pk => `
+    <div class="card">
+      ${pk.items[7].art}
+      <strong style="font-size:15px;">${pk.name}</strong>
+      <div style="color:#8b949e; font-size:12px; margin:6px 0;">${pk.cost} Tokens • 10 Blooks</div>
+      <button class="btn-primary" onclick="openPack('${pk.id}', 1)">Open 1x</button>
+      <button class="btn-accent" onclick="openPack('${pk.id}', 10)">Open 10x</button>
+    </div>
+  `).join("");
+}
+
+function openPack(packId, count) {
+  const pk = PACKS.find(p => p.id === packId);
+  const res = document.getElementById("pack-result");
+  const totalCost = pk ? pk.cost * count : 0;
+  if (!pk || tokens < totalCost) {
+    res.style.display = "block"; res.innerHTML = `<strong style="color:#f85149;">Need ${totalCost.toLocaleString()} Tokens!</strong>`; return;
+  }
+  tokens -= totalCost;
+  const pulls = [];
+  let hitSecret = false;
+  for (let n = 0; n < count; n++) {
+    const roll = Math.random() * 100;
+    let sum = 0, won = pk.items[0];
+    for (const item of pk.items) { sum += item.w; if (roll <= sum) { won = item; break; } }
+    owned[won.id] = (owned[won.id] || 0) + 1;
+    if (won.secret) hitSecret = true;
+    pulls.push(won);
+  }
+  playFanfare(hitSecret);
+  res.style.display = "block";
+  res.classList.remove("shaking"); void res.offsetWidth; res.classList.add("shaking");
+  res.innerHTML = `<div style="margin-bottom:10px; font-weight:bold;">${hitSecret ? "★ SECRET DISCOVERY UNLOCKED! ★" : `OPENED ${count}x ${pk.name}:`}</div>
+    <div class="grid-cards">${pulls.map(w => `
+      <div class="card r-${w.rar}">
+        <div class="art">${w.art}</div>
+        <strong>${w.name}</strong><br><span style="font-size:12px;">[${w.rar}] (x${owned[w.id]})</span>
+      </div>`).join("")}
+    </div>`;
+  updateHUD(); saveLocal();
+  if (curUser && curPass) saveCloud();
+}
+
+function renderBinder() {
+  const visibleBlooks = ALL_BLOOKS.filter(b => !b.secret || (owned[b.id] || 0) > 0 || hackOn);
+  document.getElementById("binder-grid").innerHTML = visibleBlooks.map(b => {
+    const cnt = owned[b.id] || 0;
+    if (cnt > 0) {
+      return `<div class="card r-${b.rar}"><div class="art">${b.art}</div><strong>${b.name}</strong><br><span style="font-size:12px;">[${b.rar}] • x${cnt}</span></div>`;
+    }
+    if (b.secret && hackOn) {
+      return `<div class="card r-${b.rar}" style="opacity:0.65;"><div class="art">${b.art}</div><strong>${b.name}</strong><br><span style="font-size:11px;">[HIDDEN • ${b.w}%]</span></div>`;
+    }
+    return `<div class="card" style="opacity:0.45; border-style:dashed;"><div class="art" style="font-size:28px; padding:22px 0;">?</div><strong>LOCKED</strong><br><span style="font-size:12px;">[${b.rar}]</span></div>`;
+  }).join("");
+}
+
+function sellDupes() {
+  let earned = 0;
+  ALL_BLOOKS.forEach(b => {
+    const cnt = owned[b.id] || 0;
+    if (cnt > 1) { earned += (cnt - 1) * b.sell; owned[b.id] = 1; }
+  });
+  tokens += earned;
+  if (earned > 0) playFanfare(false);
+  updateHUD(); renderBinder(); saveLocal();
+  if (curUser && curPass && earned > 0) saveCloud();
+}
+
+setInterval(() => { if (autoPps > 0) { tokens += autoPps; updateHUD(); saveLocal(); } }, 2000);
+updateHUD();
+</script>
+</body>
+</html>
