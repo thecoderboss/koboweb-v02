@@ -613,12 +613,12 @@ async function loadTop() {
 }
 
 function hasGlitchUnlock() {
-  if (hackOn) return true;
   const baseBlinks = ALL_BLINKS.filter(b => !b.glitchPack);
   const ownsAll200 = baseBlinks.every(b => (owned[b.id] || 0) > 0);
   const ownsAnyGlitch = ALL_BLINKS.some(b => b.glitchPack && (owned[b.id] || 0) > 0);
   return (ownsAll200 && tokens >= 1e100) || ownsAnyGlitch;
 }
+
 
 function showTab(t) {
   ["farm", "upg", "pack", "bind"].forEach(id => {
