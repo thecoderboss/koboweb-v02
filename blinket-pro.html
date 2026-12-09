@@ -631,7 +631,7 @@ function showTab(t) {
 }
 
 function fmt(n) {
-  if (n >= 1e21) return n.toExponential(2).replace("+", "");
+  if (n >= 1e6) return n.toExponential(2).replace("+", "");
   return Math.floor(n).toLocaleString();
 }
 
