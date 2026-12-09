@@ -608,7 +608,7 @@ async function loadTop() {
       headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}` }
     });
     const rows = await res.json();
-    tb.innerHTML = "<strong>TOP 5 PLAYERS:</strong> " + rows.map((r, i) => `#${i + 1} <span style="color:#58a6ff;">${r.username}</span> (${Number(r.tokens).toLocaleString()})`).join(" &nbsp;|&nbsp; ");
+    tb.innerHTML = "<strong>TOP 5 PLAYERS:</strong> " + rows.map((r, i) => `#${i + 1} <span style="color:#58a6ff;">${r.username}</span> (${fmt(Number(r.tokens))})`).join(" &nbsp;|&nbsp; ");
   } catch (e) { tb.textContent = "Failed to load leaderboard."; }
 }
 
