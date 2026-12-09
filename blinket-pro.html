@@ -631,9 +631,14 @@ function showTab(t) {
 }
 
 function fmt(n) {
-  if (n >= 1e6) return n.toExponential(2).replace("+", "");
-  return Math.floor(n).toLocaleString();
+  if (n < 1e6) return Math.floor(n).toLocaleString();
+  if (n >= 1e100 && n < 1e103) return (n / 1e100).toFixed(2) + " Googol";
+  const units = ["M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc", "No", "Dc", "Ud", "Dd", "Td", "Qad", "Qid"];
+  const idx = Math.floor(Math.log10(n) / 3) - 2;
+  if (idx < units.length) return (n / Math.pow(10, (idx + 2) * 3)).toFixed(2) + units[idx];
+  return n.toExponential(2).replace("+", "");
 }
+
 
   
 function updateHUD() {
@@ -659,7 +664,7 @@ function updateHUD() {
 function spawnFloatText(e, amount) {
   const el = document.createElement("div");
   el.className = "float-txt";
-  el.textContent = `+${amount.toLocaleString()}`;
+  el.textContent = `+${fmt(amount)}`;
   const x = e && e.clientX ? e.clientX + (Math.random() * 24 - 12) : window.innerWidth / 2;
   const y = e && e.clientY ? e.clientY - 10 : window.innerHeight / 2;
   el.style.left = `${x}px`;
