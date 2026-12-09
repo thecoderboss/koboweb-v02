@@ -319,7 +319,6 @@
 
   <div class="panel stats-row">
     <div class="stat-pill">TOKENS <span id="tok-disp" style="color:#e3b341;">100</span></div>
-    <div id="hidden" class="stat-pill">AUTO-MINER <span style="color:#3fb950;">+<span id="pps-disp">0</span>/2s</span></div>
     <div class="stat-pill">TAP POWER <span style="color:#58a6ff;">+<span id="pwr-lbl">15</span></span></div>
     <div class="stat-pill">BLINKS <span id="col-cnt" style="color:#f778ba;">0/160</span></div>
   </div>
@@ -647,7 +646,6 @@ function updateHUD() {
     if (!b.secret || cnt > 0 || hackOn) visible++;
   });
   document.getElementById("tok-disp").textContent = tokens.toLocaleString();
-  document.getElementById("pps-disp").textContent = autoPps.toLocaleString();
   document.getElementById("pwr-lbl").textContent = tapPwr.toLocaleString();
   document.getElementById("col-cnt").textContent = `${unlocked}/${visible}`;
 }
