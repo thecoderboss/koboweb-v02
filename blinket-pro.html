@@ -526,14 +526,20 @@ try {
   if (loc) {
     tokens = Number(loc.tokens) || 100; tapPwr = Number(loc.tapPwr) || 15; autoPps = Number(loc.autoPps) || 0;
     owned = loc.owned || {}; curUser = loc.user || ""; curPass = loc.pass || ""; hackOn = !!loc.hack;
+    if (loc.upgCosts) UPGRADES.forEach(up => { if (loc.upgCosts[up.id]) up.cost = Number(loc.upgCosts[up.id]); });
   }
   if (curUser) document.getElementById("user-in").value = curUser;
   if (curPass) document.getElementById("pass-in").value = curPass;
 } catch (e) {}
 
 function saveLocal() {
-  try { localStorage.setItem("blinket_v3", JSON.stringify({ tokens, tapPwr, autoPps, owned, user: curUser, pass: curPass, hack: hackOn })); } catch (e) {}
+  try {
+    const upgCosts = {}; UPGRADES.forEach(up => { upgCosts[up.id] = up.cost; });
+    localStorage.setItem("blinket_v3", JSON.stringify({ tokens, tapPwr, autoPps, owned, upgCosts, user: curUser, pass: curPass, hack: hackOn }));
+  } catch (e) {}
 }
+
+
 
 function setSync(msg) { document.getElementById("sync-status").innerHTML = msg; }
 
@@ -568,14 +574,34 @@ async function loadCloud() {
       if (rows[0].passcode && rows[0].passcode !== p) {
         setSync("<strong style='color:#f85149;'>ACCESS DENIED: Wrong passcode!</strong>"); return;
       }
-      curUser = u; curPass = p; tokens = Number(rows[0].tokens) || 100; owned = rows[0].blooks || {};
-      saveLocal(); updateHUD(); renderBinder(); playFanfare(false);
-      setSync(`<strong style='color:#3fb950;'>Unlocked ${u}!</strong> (${tokens.toLocaleString()} Tokens synced)`);
+      curUser = u;
+      curPass = p;
+      tokens = Number(rows[0].tokens) || 100;
+      owned = rows[0].blooks || {};
+      if (owned._tapPwr) {
+        tapPwr = Number(owned._tapPwr) || 15;
+        delete owned._tapPwr;
+      }
+      if (owned._upgCosts) {
+        UPGRADES.forEach(up => {
+          if (owned._upgCosts[up.id]) up.cost = Number(owned._upgCosts[up.id]);
+        });
+        delete owned._upgCosts;
+      }
+      saveLocal();
+      updateHUD();
+      renderBinder();
+      renderUpgrades();
+      playFanfare(false);
+      setSync(`<strong style='color:#3fb950;'>Unlocked ${u}!</strong> (${fmt(tokens)} Tokens • +${fmt(tapPwr)}/tap)`);
     } else {
-      curUser = u; curPass = p; saveCloud();
+      curUser = u;
+      curPass = p;
+      saveCloud();
     }
   } catch (e) { setSync("Cloud load failed."); }
 }
+
 
 async function saveCloud() {
   const base = SB_URL.replace(/\/+$/, "");
@@ -592,14 +618,19 @@ async function saveCloud() {
       setSync("<strong style='color:#f85149;'>SAVE BLOCKED: Wrong passcode!</strong>"); return;
     }
     curUser = u; curPass = p; saveLocal();
+    const upgCosts = {};
+    UPGRADES.forEach(u => { upgCosts[u.id] = u.cost; });
+    const cloudBlooks = Object.assign({}, owned, { _tapPwr: tapPwr, _upgCosts: upgCosts });
+    curUser = u; curPass = p; saveLocal();
     const res = await fetch(`${base}/rest/v1/blinket_saves`, {
-      method: "POST",
-      headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}`, "Content-Type": "application/json", Prefer: "resolution=merge-duplicates" },
-      body: JSON.stringify({ username: u, passcode: p, tokens, blooks: owned })
+    method: "POST",
+    headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}`, "Content-Type": "application/json", Prefer: "resolution=merge-duplicates" },
+    body: JSON.stringify({ username: u, passcode: p, tokens, blooks: cloudBlooks })
     });
     setSync(res.ok ? `<strong style='color:#3fb950;'>Saved ${u} to Cloud!</strong>` : `Save failed (${res.status})`);
   } catch (e) { setSync("Cloud save error."); }
 }
+
 async function loadTop() {
   const base = SB_URL.replace(/\/+$/, ""), tb = document.getElementById("top-board");
   tb.style.display = "block"; tb.textContent = "Loading Top 5...";
