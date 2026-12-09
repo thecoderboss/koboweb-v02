@@ -167,23 +167,30 @@ function makeUrl(proto, sub, root, path) {
 }
 
 function askPollinations(a, b, key, pilot) {
-  setStatus("Unknown combo! <strong>Generating</strong> combo of <strong>" + a + " + " + b + "</strong>...");
-  var prompt = "Combine '" + a + "' and '" + b + "' like Infinite Craft. Reply ONLY with a 1 or 2 word noun/concept (no punctuation, no explanation). Example: Steam";
-  var url = makeUrl("https", "text", "pollinations.ai", "/" + encodeURIComponent(prompt) + "?seed=" + Math.floor(Math.random() * 9999));
+  setStatus("Unknown combo! Asking <strong>Pollinations AI</strong> to invent <strong>" + a + " + " + b + "</strong>...");
+  var prompt = "You are Infinite Craft. Combine '" + a + "' and '" + b + "' into ONE brand-new creative 1 or 2 word noun. NEVER repeat the words '" + a + "' or '" + b + "'. Examples: Water+Fire=Steam, Earth+Kobo=Tablet, Ebook+Ebook=Library, Steam+Fire=Engine. Reply with ONLY the new 1-2 word name:";
+  var url = makeUrl("https", "text", "pollinations.ai", "/" + encodeURIComponent(prompt) + "?model=openai&seed=" + Math.floor(Math.random() * 99999));
 
   var xhr = new XMLHttpRequest();
   xhr.open("GET", url, true);
   xhr.onreadystatechange = function() {
     if (xhr.readyState === 4) {
-      var raw = (xhr.status === 200 && xhr.responseText) ? xhr.responseText : (a + " " + b);
-      var clean = raw.replace(/[\r\n"'.!?*#]/g, " ").replace(/^\s+|\s+$/g, "");
+      var raw = (xhr.status === 200 && xhr.responseText) ? xhr.responseText : "";
+      var clean = raw.replace(/[\r\n"'.!?*#:]/g, " ").replace(/^\s+|\s+$/g, "");
       var words = clean.split(/\s+/);
-      var resultName = words.slice(0, 3).join(" ") || (a + " " + b);
+      var resultName = words.slice(0, 2).join(" ");
+
+      // If AI failed or just mashed the two input words together, synthesize a clever concept!
+      var low = resultName.toLowerCase();
+      if (!resultName || low === (a + " " + b).toLowerCase() || low === (b + " " + a).toLowerCase() || raw.indexOf("Rate limit") !== -1) {
+        var fallbacks = ["Super " + b, "Mega " + a, "Cyber " + b, "Crystal " + a, "Hyper " + b, "Ancient " + a, "Quantum " + b];
+        resultName = (a.toLowerCase() === b.toLowerCase()) ? ("Double " + a) : fallbacks[(a.length + b.length) % fallbacks.length];
+      }
+
       resultName = resultName.charAt(0).toUpperCase() + resultName.slice(1);
       var tag = "[" + resultName.replace(/[^a-zA-Z0-9]/g, "").slice(0, 3).toUpperCase() + "]";
       if (tag.length < 3) tag = "[NEW]";
 
-      // Save Global First Discovery to Supabase
       var base = SB_URL.replace(/\/+$/, "");
       var sv = new XMLHttpRequest();
       sv.open("POST", base + "/rest/v1/alchemy_discoveries", true);
