@@ -630,6 +630,12 @@ function showTab(t) {
   if (t === "bind") renderBinder();
 }
 
+function fmt(n) {
+  if (n >= 1e21) return n.toExponential(2).replace("+", "");
+  return Math.floor(n).toLocaleString();
+}
+
+  
 function updateHUD() {
   const glitchOpen = hasGlitchUnlock();
   if (glitchOpen && !localStorage.getItem("blinket_glitch_alerted")) {
@@ -645,8 +651,8 @@ function updateHUD() {
     if (cnt > 0) unlocked++;
     if (!b.secret || cnt > 0 || hackOn) visible++;
   });
-  document.getElementById("tok-disp").textContent = tokens.toLocaleString();
-  document.getElementById("pwr-lbl").textContent = tapPwr.toLocaleString();
+  document.getElementById("tok-disp").textContent = fmt(tokens);
+  document.getElementById("pwr-lbl").textContent = fmt(tapPwr);
   document.getElementById("col-cnt").textContent = `${unlocked}/${visible}`;
 }
 
@@ -674,7 +680,7 @@ function renderUpgrades() {
     <div class="card">
       <div style="font-size:32px; margin-bottom:6px;">${u.icon}</div>
       <strong style="font-size:15px;">${u.name}</strong>
-      <div style="color:#8b949e; font-size:13px; margin:8px 0 12px;">Cost: <span style="color:#fde047; font-weight:700;">${u.cost.toLocaleString()}</span> Tokens</div>
+      <div style="color:#8b949e; font-size:13px; margin:8px 0 12px;">Cost: <span style="color:#fde047; font-weight:700;">${fmt(u.cost)}</span> Tokens</div>
       <button class="btn-primary" style="width:100%;" onclick="buyUpg('${u.id}')">Upgrade</button>
     </div>
   `).join("");
@@ -697,7 +703,7 @@ function renderPacks() {
     <div class="card" style="${pk.secretPack ? 'border-color:#00ffcc; box-shadow:0 0 22px rgba(0,255,204,0.35);' : ''}">
       <div class="art">${pk.items[7].art}</div>
       <strong style="font-size:15px; letter-spacing:0.5px;">${pk.name}</strong>
-      <div style="color:#8b949e; font-size:12px; margin:6px 0 12px;"><span style="color:#fde047; font-weight:700;">${pk.cost.toLocaleString()}</span> Tokens • 10 Blinks</div>
+      <div style="color:#8b949e; font-size:12px; margin:6px 0 12px;"><span style="color:#fde047; font-weight:700;">${fmt(pk.cost)}</span> Tokens • 10 Blinks</div>
       <div style="display:flex; gap:6px; justify-content:center;">
         <button class="btn-primary" style="flex:1;" onclick="openPack('${pk.id}', 1)">Open 1x</button>
         <button class="btn-accent" style="flex:1;" onclick="openPack('${pk.id}', 10)">Open 10x</button>
@@ -711,7 +717,7 @@ function openPack(packId, count) {
   const res = document.getElementById("pack-result");
   const totalCost = pk ? pk.cost * count : 0;
   if (!pk || tokens < totalCost) {
-    res.style.display = "block"; res.innerHTML = `<strong style="color:#f85149;">Need ${totalCost.toLocaleString()} Tokens!</strong>`; return;
+    res.style.display = "block"; res.innerHTML = `<strong style="color:#f85149;">Need ${fmt(totalCost)} Tokens!</strong>`; return;
   }
   tokens -= totalCost;
   const pulls = [];
@@ -751,7 +757,7 @@ function renderBinder() {
   document.getElementById("binder-grid").innerHTML = visibleBlinks.map(b => {
     const cnt = owned[b.id] || 0;
     if (cnt > 0) {
-      return `<div class="card r-${b.rar}"><div class="art">${b.art}</div><strong style="font-size:14px;">${b.name}</strong><br><span class="rar-badge">${b.rar}</span><div style="font-size:11px; color:#8b949e; margin-top:6px;">x${cnt} • Sell: ${b.sell.toLocaleString()}</div></div>`;
+      return `<div class="card r-${b.rar}"><div class="art">${b.art}</div><strong style="font-size:14px;">${b.name}</strong><br><span class="rar-badge">${b.rar}</span><div style="font-size:11px; color:#8b949e; margin-top:6px;">x${cnt} • Sell: ${fmt(b.sell)}</div></div>`;
     }
     if (b.secret && hackOn) {
       return `<div class="card r-${b.rar}" style="opacity:0.65;"><div class="art">${b.art}</div><strong style="font-size:14px;">${b.name}</strong><br><span class="rar-badge">${b.rar}</span><div style="font-size:11px; color:#f778ba; margin-top:6px;">HIDDEN • ${b.w}%</div></div>`;
