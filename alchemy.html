@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>INFINITE ALCHEMY // E-Ink Edition</title>
+<style>
+  body { font-family: monospace; background: #fff; color: #000; margin: 10px; }
+  .box { border: 2px solid #000; padding: 8px; margin-bottom: 8px; }
+  .btn { font-family: monospace; font-size: 12px; font-weight: bold; background: #fff; color: #000; border: 2px solid #000; padding: 7px 9px; margin: 3px; cursor: pointer; }
+  .btn-dark { font-family: monospace; font-size: 12px; font-weight: bold; background: #000; color: #fff; border: 2px solid #000; padding: 7px 9px; margin: 3px; cursor: pointer; }
+  .el-btn { display: inline-block; font-family: monospace; font-size: 12px; font-weight: bold; background: #fff; color: #000; border: 2px solid #000; padding: 6px 8px; margin: 3px; cursor: pointer; }
+  .el-sel { background: #000; color: #fff; }
+  .slot { display: inline-block; width: 42%; border: 2px dashed #000; padding: 10px 4px; text-align: center; font-weight: bold; background: #eee; }
+  input { font-family: monospace; font-size: 13px; border: 2px solid #000; padding: 5px; width: 115px; }
+</style>
+</head>
+<body>
+
+<div class="box">
+  <strong>[CARTRIDGE: INFINITE ALCHEMY]</strong> | <a href="games.html" style="color:#000;">&lt; Back to Game Cartridge Rack</a>
+</div>
+
+<div class="box" style="background:#eee;">
+  <strong>PILOT HANDLE:</strong> <input type="text" id="pilot-in" maxlength="16" placeholder="thecoderboss">
+  <button class="btn" onclick="loadWorldFeed()">GLOBAL FIRST DISCOVERIES</button>
+  <div id="feed-box" style="display:none; border-top:1px dashed #000; margin-top:6px; padding-top:5px; font-size:11px;"></div>
+</div>
+
+<div class="box" style="text-align:center;">
+  <div class="slot" id="slot-a">[ TAP ELEMENT 1 ]</div>
+  <strong> + </strong>
+  <div class="slot" id="slot-b">[ TAP ELEMENT 2 ]</div>
+  <div style="margin-top:8px;">
+    <button class="btn-dark" onclick="fuseSelected()">★ FUSE ELEMENTS ★</button>
+    <button class="btn" onclick="clearSlots()">CLEAR</button>
+  </div>
+  <div id="craft-status" style="background:#eee; border:1px dashed #000; padding:6px; margin-top:8px; font-size:12px;">
+    * Tap any 2 elements below to combine them! New recipes crown you <strong>[FIRST DISCOVERY]</strong>!
+  </div>
+</div>
+
+<div class="box">
+  <strong>YOUR DISCOVERED ELEMENTS (<span id="el-count">6</span>):</strong>
+  <button class="btn" onclick="resetBag()" style="float:right; padding:3px 6px; font-size:11px;">RESET BAG</button>
+  <div style="clear:both; margin-top:6px;" id="bag-grid"></div>
+</div>
+
+<script>
+var SB_URL = "YOUR_SUPABASE_URL";
+var SB_KEY = "YOUR_SUPABASE_ANON_KEY";
+var STARTERS = [
+  { name: "Water", tag: "[~~~]" },
+  { name: "Fire", tag: "[/\\]" },
+  { name: "Earth", tag: "[===]" },
+  { name: "Wind", tag: "[>>>]" },
+  { name: "Kobo", tag: "[E-K]" },
+  { name: "Code", tag: "[</>]" }
+];
+
+var bag = [], selA = null, selB = null, busy = false;
+
+try {
+  var savedBag = JSON.parse(localStorage.getItem("kobo_alchemy_bag") || "null");
+  bag = (savedBag && savedBag.length >= 6) ? savedBag : STARTERS.slice(0);
+  var savedPilot = localStorage.getItem("kobo_alchemy_pilot") || "";
+  if (savedPilot) document.getElementById("pilot-in").value = savedPilot;
+} catch (e) { bag = STARTERS.slice(0); }
+
+function saveBag() {
+  try {
+    localStorage.setItem("kobo_alchemy_bag", JSON.stringify(bag));
+    localStorage.setItem("kobo_alchemy_pilot", document.getElementById("pilot-in").value || "");
+  } catch (e) {}
+}
+
+function setStatus(m) { document.getElementById("craft-status").innerHTML = m; }
+
+function renderBag() {
+  document.getElementById("el-count").innerHTML = bag.length;
+  var grid = document.getElementById("bag-grid");
+  grid.innerHTML = "";
+  for (var i = 0; i < bag.length; i++) {
+    (function(el) {
+      var btn = document.createElement("button");
+      var isSel = (selA && selA.name === el.name) || (selB && selB.name === el.name);
+      btn.className = "el-btn" + (isSel ? " el-sel" : "");
+      btn.innerHTML = el.tag + " " + el.name;
+      btn.onclick = function() { pickElement(el); };
+      grid.appendChild(btn);
+    })(bag[i]);
+  }
+  document.getElementById("slot-a").innerHTML = selA ? (selA.tag + " " + selA.name) : "[ TAP ELEMENT 1 ]";
+  document.getElementById("slot-b").innerHTML = selB ? (selB.tag + " " + selB.name) : "[ TAP ELEMENT 2 ]";
+}
+
+function pickElement(el) {
+  if (busy) return;
+  if (!selA) selA = el;
+  else if (!selB) selB = el;
+  else { selA = el; selB = null; }
+  renderBag();
+}
+
+function clearSlots() { if (!busy) { selA = null; selB = null; renderBag(); } }
+
+function resetBag() {
+  bag = STARTERS.slice(0); selA = null; selB = null; saveBag(); renderBag();
+  setStatus("* Bag reset to the 6 starter elements!");
+}
+
+function makeRecipeKey(a, b) {
+  var pair = [a.toLowerCase(), b.toLowerCase()];
+  pair.sort();
+  return pair[0] + "+" + pair[1];
+}
+
+function addElementToBag(name, tag, isFirst, discoverer) {
+  var exists = false;
+  for (var i = 0; i < bag.length; i++) {
+    if (bag[i].name.toLowerCase() === name.toLowerCase()) { exists = true; break; }
+  }
+  if (!exists) { bag.push({ name: name, tag: tag }); saveBag(); }
+  selA = null; selB = null; busy = false; renderBag();
+
+  var badge = isFirst
+    ? "<br><strong>★★★ GLOBAL FIRST DISCOVERY BY " + discoverer.toUpperCase() + "! ★★★</strong>"
+    : "<br>(Discovered previously by " + discoverer + ")";
+  setStatus("CRAFTED: <strong>" + tag + " " + name + "</strong>" + (exists ? " (Already in bag)" : " (ADDED TO BAG!)") + badge);
+}
+
+function fuseSelected() {
+  if (busy) return;
+  if (!selA || !selB) { setStatus("Pick 2 elements first!"); return; }
+  busy = true;
+  var a = selA.name, b = selB.name;
+  var key = makeRecipeKey(a, b);
+  var pilot = (document.getElementById("pilot-in").value || "ANON").replace(/[^a-zA-Z0-9_-]/g, "") || "ANON";
+  saveBag();
+  setStatus("Fusing <strong>" + a + " + " + b + "</strong>... Checking global archive...");
+
+  var base = SB_URL.replace(/\/+$/, "");
+  var chk = new XMLHttpRequest();
+  chk.open("GET", base + "/rest/v1/alchemy_discoveries?recipe=eq." + encodeURIComponent(key) + "&select=*", true);
+  chk.setRequestHeader("apikey", SB_KEY);
+  chk.setRequestHeader("Authorization", "Bearer " + SB_KEY);
+  chk.onreadystatechange = function() {
+    if (chk.readyState === 4) {
+      if (chk.status === 200) {
+        try {
+          var rows = JSON.parse(chk.responseText);
+          if (rows && rows.length > 0) {
+            addElementToBag(rows[0].result, rows[0].emoji || "[*]", false, rows[0].discoverer || "PILOT");
+            return;
+          }
+        } catch (e) {}
+      }
+      askPollinations(a, b, key, pilot);
+    }
+  };
+  chk.send();
+}
+
+function makeUrl(proto, sub, root, path) {
+  var host = sub ? (sub + "." + root) : root;
+  return proto + "://" + host + (path || "");
+}
+
+function askPollinations(a, b, key, pilot) {
+  setStatus("Unknown combo! Asking <strong>Pollinations AI</strong> to invent <strong>" + a + " + " + b + "</strong>...");
+  var prompt = "Combine '" + a + "' and '" + b + "' like Infinite Craft. Reply ONLY with a 1 or 2 word noun/concept (no punctuation, no explanation). Example: Steam";
+  var url = makeUrl("https", "text", "pollinations.ai", "/" + encodeURIComponent(prompt) + "?seed=" + Math.floor(Math.random() * 9999));
+
+  var xhr = new XMLHttpRequest();
+  xhr.open("GET", url, true);
+  xhr.onreadystatechange = function() {
+    if (xhr.readyState === 4) {
+      var raw = (xhr.status === 200 && xhr.responseText) ? xhr.responseText : (a + " " + b);
+      var clean = raw.replace(/[\r\n"'.!?*#]/g, " ").replace(/^\s+|\s+$/g, "");
+      var words = clean.split(/\s+/);
+      var resultName = words.slice(0, 3).join(" ") || (a + " " + b);
+      resultName = resultName.charAt(0).toUpperCase() + resultName.slice(1);
+      var tag = "[" + resultName.replace(/[^a-zA-Z0-9]/g, "").slice(0, 3).toUpperCase() + "]";
+      if (tag.length < 3) tag = "[NEW]";
+
+      // Save Global First Discovery to Supabase
+      var base = SB_URL.replace(/\/+$/, "");
+      var sv = new XMLHttpRequest();
+      sv.open("POST", base + "/rest/v1/alchemy_discoveries", true);
+      sv.setRequestHeader("apikey", SB_KEY);
+      sv.setRequestHeader("Authorization", "Bearer " + SB_KEY);
+      sv.setRequestHeader("Content-Type", "application/json");
+      sv.setRequestHeader("Prefer", "resolution=ignore-duplicates");
+      sv.send(JSON.stringify({ recipe: key, result: resultName, emoji: tag, discoverer: pilot }));
+
+      addElementToBag(resultName, tag, true, pilot);
+    }
+  };
+  xhr.send();
+}
+
+
+function loadWorldFeed() {
+  var fb = document.getElementById("feed-box");
+  fb.style.display = "block"; fb.innerHTML = "Loading latest global discoveries...";
+  var base = SB_URL.replace(/\/+$/, "");
+  var xhr = new XMLHttpRequest();
+  xhr.open("GET", base + "/rest/v1/alchemy_discoveries?select=*&order=created_at.desc&limit=8", true);
+  xhr.setRequestHeader("apikey", SB_KEY);
+  xhr.setRequestHeader("Authorization", "Bearer " + SB_KEY);
+  xhr.onreadystatechange = function() {
+    if (xhr.readyState === 4 && xhr.status === 200) {
+      try {
+        var rows = JSON.parse(xhr.responseText);
+        if (!rows || rows.length === 0) { fb.innerHTML = "No global discoveries yet—be the first!"; return; }
+        var out = "<strong>RECENT GLOBAL FIRST DISCOVERIES:</strong><br>";
+        for (var i = 0; i < rows.length; i++) {
+          out += "&gt; <strong>" + rows[i].result + "</strong> (" + rows[i].recipe + ") — by <strong>" + rows[i].discoverer + "</strong><br>";
+        }
+        fb.innerHTML = out;
+      } catch (e) { fb.innerHTML = "Error loading feed."; }
+    }
+  };
+  xhr.send();
+}
+
+renderBag();
+</script>
+</body>
+</html>
