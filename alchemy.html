@@ -47,8 +47,8 @@
 </div>
 
 <script>
-var SB_URL = "YOUR_SUPABASE_URL";
-var SB_KEY = "YOUR_SUPABASE_ANON_KEY";
+var SB_URL = "https://hzcnqfzyehoctkviyfwf.supabase.co";
+var SB_KEY = "sb_publishable_mEl59NFDbz1V7YS_kO_OTw_4PnkhrNT";
 var STARTERS = [
   { name: "Water", tag: "[~~~]" },
   { name: "Fire", tag: "[/\\]" },
@@ -167,7 +167,7 @@ function makeUrl(proto, sub, root, path) {
 }
 
 function askPollinations(a, b, key, pilot) {
-  setStatus("Unknown combo! Asking <strong>Pollinations AI</strong> to invent <strong>" + a + " + " + b + "</strong>...");
+  setStatus("Unknown combo! <strong>Generating</strong> combo of <strong>" + a + " + " + b + "</strong>...");
   var prompt = "Combine '" + a + "' and '" + b + "' like Infinite Craft. Reply ONLY with a 1 or 2 word noun/concept (no punctuation, no explanation). Example: Steam";
   var url = makeUrl("https", "text", "pollinations.ai", "/" + encodeURIComponent(prompt) + "?seed=" + Math.floor(Math.random() * 9999));
 
