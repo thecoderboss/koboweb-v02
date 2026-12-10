@@ -392,7 +392,8 @@ const UPGRADES = [
   { id: "tap2", name: "Macro Clicker (+120/tap)", cost: 850, type: "tap", val: 120, icon: "🖱️" },
   { id: "min2", name: "Cloud Bot Farm (+150/tap)", cost: 1600, type: "tap", val: 150, icon: "☁️" },
   { id: "tap3", name: "Overclock Tap (+450/tap)", cost: 4500, type: "tap", val: 450, icon: "⚡" },
-  { id: "googol_mult", name: "Googol Singularity (10x Tap Power)", cost: 1000000, type: "mult", val: 10, icon: "🌌" }
+  { id: "googol_mult", name: "Googol Singularity (10x Tap Power)", cost: 1000000, type: "mult", val: 10, icon: "🌌" },
+  { id: "plex_exp", name: "Omega Tetration (x10 Token Exponent)", cost: 1e300, type: "exp", val: 10, icon: "♾️" }
 ];
 
 const THEMES = [
@@ -418,7 +419,7 @@ const THEMES = [
   ["KOBO VAULT", 400, ["BIOS Chip","Cartridge Pin","Wifi Packet","Cache Block","Hacked Kernel","Root Access","Cloud Server","Hyper Core","GOLDEN FIRMWARE","CREATOR KOBO"]],
   ["GLITCHED", 1e98, ["Null Pointer","Segfault","Z-Buffer Tear","NaN Entity","Corrupt Sprite","Memory Leak","Stack Overflow","404 Phantom","ERR_0xDEADBEEF","THE GLITCH ARCHITECT"], true],
   ["CORRUPTED KERNEL", 1e99, ["Dead Pixel","Bit Flip","Hex Dump","Static Ghost","Broken Shader","Race Condition","Deadlock","Kernel Panic","BSOD OVERLORD","SYSTEM ZERO"], true],
-  ["GOOGOL REALM", 1e100, ["Googol Dust","Infinity Loop","Aleph Null","Hyperion","Omega Point","Transfinite","Void Singularity","Boundless Core","PARADOX CHROMA","ABSOLUTE GOOGOL"], true]
+  ["GOOGOL REALM", 1e100, ["Googol Dust","Infinity Loop","Aleph Null","Hyperion","Omega Point","Transfinite","Void Singularity","Boundless Core","PARADOX CHROMA","ABSOLUTE GOOGOL"], true],
   ["GOOGOLPLEX SANCTUM", 1e100, ["Hyper-Spark","Tetration Node","Power Tower","Cantor Dust","Ordinal Rift","Transfinite Eye","Aleph Omega","Boundless Titan","GOOGOLPLEX CHROMA","THE CREATOR'S BEYOND"], "plex"]
 ];
 
@@ -436,7 +437,7 @@ const PALETTES = [
   ["#0ea5e9","#0369a1"], ["#4ade80","#15803d"], ["#f97316","#991b1b"], ["#7dd3fc","#0284c7"], ["#a3e635","#3f6212"],
   ["#facc15","#854d0e"], ["#ef4444","#0f172a"], ["#eab308","#1e293b"], ["#60a5fa","#1e3a8a"], ["#f472b6","#be185d"],
   ["#c084fc","#4c1d95"], ["#f59e0b","#78350f"], ["#22d3ee","#db2777"], ["#fef08a","#ca8a04"], ["#34d399","#065f46"],
-  ["#ff0055","#00ffcc"], ["#ffea00","#7000ff"], ["#ffffff","#000000"]
+  ["#ff0055","#00ffcc"], ["#ffea00","#7000ff"], ["#ffffff","#000000"], ["#fde047","#38bdf8"]
 ];
 function makeBlinkSVG(t, i, isSecret, isGlitchPack) {
   const [c1, c2] = PALETTES[t % PALETTES.length];
@@ -464,7 +465,6 @@ function makeBlinkSVG(t, i, isSecret, isGlitchPack) {
     `<path d="M18 44 Q0 24 8 60 Q14 56 18 60 Z" fill="#fef08a" stroke="#eab308" stroke-width="1.5"/><path d="M82 44 Q100 24 92 60 Q86 56 82 60 Z" fill="#fef08a" stroke="#eab308" stroke-width="1.5"/>`,
     `<polygon points="28,22 35,8 50,18 65,8 72,22" fill="#34d399" stroke="#fff" stroke-width="2"/>`
   ][t] || (isGlitchPack ? `<rect x="10" y="34" width="80" height="5" fill="#00ffcc" opacity="0.8"/><rect x="14" y="62" width="74" height="4" fill="#ff0055" opacity="0.85"/><rect x="22" y="16" width="56" height="4" fill="#fde047"/>` : "");
-
   const eyeStyle = [
     `<circle cx="36" cy="50" r="7.5" fill="#fff"/><circle cx="64" cy="50" r="7.5" fill="#fff"/><circle cx="37.5" cy="50" r="4" fill="${isGlitchPack ? '#ff0055' : '#0f172a'}"/><circle cx="65.5" cy="50" r="4" fill="${isGlitchPack ? '#00ffcc' : '#0f172a'}"/><circle cx="35.5" cy="48" r="1.8" fill="#fff"/><circle cx="63.5" cy="48" r="1.8" fill="#fff"/>`,
     `<rect x="25" y="44" width="21" height="10" rx="3" fill="#090c10" stroke="#fff" stroke-width="1.5"/><rect x="54" y="44" width="21" height="10" rx="3" fill="#090c10" stroke="#fff" stroke-width="1.5"/><line x1="46" y1="48" x2="54" y2="48" stroke="#fff" stroke-width="3"/><line x1="29" y1="47" x2="35" y2="51" stroke="#38bdf8" stroke-width="2"/>`,
@@ -503,29 +503,32 @@ function makeBlinkSVG(t, i, isSecret, isGlitchPack) {
 
 const PACKS = [], ALL_BLINKS = [];
 THEMES.forEach((th, t) => {
-  const isGlitchPack = !!th[3];
+  const isGlitchPack = th[3] === true;
+  const isPlexPack = th[3] === "plex";
   const pItems = [];
   for (let i = 0; i < 10; i++) {
     const meta = RAR_TABLE[i];
     const bObj = {
       id: `b_${t}_${i}`,
       name: th[2][i],
-      art: makeBlinkSVG(t, i, !!meta.secret, isGlitchPack),
-      rar: isGlitchPack ? "MYSTICAL" : ((i === 9 && t % 2 === 1) ? "UNIQUE" : meta.rar),
-      sell: isGlitchPack ? th[1] * 0.25 : Math.round(meta.sell * (1 + t * 0.15)),
+      art: makeBlinkSVG(t, i, !!meta.secret, isGlitchPack || isPlexPack),
+      rar: (isGlitchPack || isPlexPack) ? "MYSTICAL" : ((i === 9 && t % 2 === 1) ? "UNIQUE" : meta.rar),
+      sell: isPlexPack ? 1e99 : (isGlitchPack ? th[1] * 0.25 : Math.round(meta.sell * (1 + t * 0.15))),
       w: meta.w,
-      secret: !!meta.secret || isGlitchPack,
-      glitchPack: isGlitchPack
+      secret: !!meta.secret || isGlitchPack || isPlexPack,
+      glitchPack: isGlitchPack,
+      plexPack: isPlexPack
     };
     pItems.push(bObj);
     ALL_BLINKS.push(bObj);
   }
-  PACKS.push({ id: `pk_${t}`, name: `${th[0]} PACK`, cost: th[1], items: pItems, secretPack: isGlitchPack });
+  PACKS.push({ id: `pk_${t}`, name: `${th[0]} PACK`, cost: th[1], items: pItems, secretPack: isGlitchPack, plexPack: isPlexPack });
 });
 try {
   const loc = JSON.parse(localStorage.getItem("blinket_v3") || "null");
   if (loc) {
     tokens = Number(loc.tokens) || 100; tapPwr = Number(loc.tapPwr) || 15; autoPps = Number(loc.autoPps) || 0;
+    tokenExp = Number(loc.tokenExp) || 0; tapExp = Number(loc.tapExp) || 0;
     owned = loc.owned || {}; curUser = loc.user || ""; curPass = loc.pass || ""; hackOn = !!loc.hack;
     if (loc.upgCosts) UPGRADES.forEach(up => { if (loc.upgCosts[up.id]) up.cost = Number(loc.upgCosts[up.id]); });
   }
@@ -536,11 +539,9 @@ try {
 function saveLocal() {
   try {
     const upgCosts = {}; UPGRADES.forEach(up => { upgCosts[up.id] = up.cost; });
-    localStorage.setItem("blinket_v3", JSON.stringify({ tokens, tapPwr, autoPps, owned, upgCosts, user: curUser, pass: curPass, hack: hackOn }));
+    localStorage.setItem("blinket_v3", JSON.stringify({ tokens, tapPwr, autoPps, tokenExp, tapExp, owned, upgCosts, user: curUser, pass: curPass, hack: hackOn }));
   } catch (e) {}
 }
-
-
 
 function setSync(msg) { document.getElementById("sync-status").innerHTML = msg; }
 
@@ -579,30 +580,20 @@ async function loadCloud() {
       curPass = p;
       tokens = Number(rows[0].tokens) || 100;
       owned = rows[0].blooks || {};
-      if (owned._tapPwr) {
-        tapPwr = Number(owned._tapPwr) || 15;
-        delete owned._tapPwr;
-      }
+      if (owned._tapPwr) { tapPwr = Number(owned._tapPwr) || 15; delete owned._tapPwr; }
+      if (owned._tokenExp) { tokenExp = Number(owned._tokenExp) || 0; delete owned._tokenExp; } else { tokenExp = 0; }
+      if (owned._tapExp) { tapExp = Number(owned._tapExp) || 0; delete owned._tapExp; } else { tapExp = 0; }
       if (owned._upgCosts) {
-        UPGRADES.forEach(up => {
-          if (owned._upgCosts[up.id]) up.cost = Number(owned._upgCosts[up.id]);
-        });
+        UPGRADES.forEach(up => { if (owned._upgCosts[up.id]) up.cost = Number(owned._upgCosts[up.id]); });
         delete owned._upgCosts;
       }
-      saveLocal();
-      updateHUD();
-      renderBinder();
-      renderUpgrades();
-      playFanfare(false);
-      setSync(`<strong style='color:#3fb950;'>Unlocked ${u}!</strong> (${fmt(tokens)} Tokens • +${fmt(tapPwr)}/tap)`);
+      saveLocal(); updateHUD(); renderBinder(); renderUpgrades(); playFanfare(false);
+      setSync(`<strong style='color:#3fb950;'>Unlocked ${u}!</strong> (${fmt(tokens, tokenExp)} Tokens • +${tokenExp > 0 ? fmt(tapExp || 1) + ' Exp' : fmt(tapPwr) + '/tap'})`);
     } else {
-      curUser = u;
-      curPass = p;
-      saveCloud();
+      curUser = u; curPass = p; saveCloud();
     }
   } catch (e) { setSync("Cloud load failed."); }
 }
-
 
 async function saveCloud() {
   const base = SB_URL.replace(/\/+$/, "");
@@ -618,39 +609,67 @@ async function saveCloud() {
     if (rows && rows.length > 0 && rows[0].passcode && rows[0].passcode !== p) {
       setSync("<strong style='color:#f85149;'>SAVE BLOCKED: Wrong passcode!</strong>"); return;
     }
+    checkInfinityRollover();
     curUser = u; curPass = p; saveLocal();
-    const upgCosts = {};
-    UPGRADES.forEach(u => { upgCosts[u.id] = u.cost; });
-    const cloudBlooks = Object.assign({}, owned, { _tapPwr: tapPwr, _upgCosts: upgCosts });
-    curUser = u; curPass = p; saveLocal();
+    const upgCosts = {}; UPGRADES.forEach(up => { upgCosts[up.id] = up.cost; });
+    const cloudBlooks = Object.assign({}, owned, { _tapPwr: tapPwr, _tokenExp: tokenExp, _tapExp: tapExp, _upgCosts: upgCosts });
     const res = await fetch(`${base}/rest/v1/blinket_saves`, {
-    method: "POST",
-    headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}`, "Content-Type": "application/json", Prefer: "resolution=merge-duplicates" },
-    body: JSON.stringify({ username: u, passcode: p, tokens, blooks: cloudBlooks })
+      method: "POST",
+      headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}`, "Content-Type": "application/json", Prefer: "resolution=merge-duplicates" },
+      body: JSON.stringify({ username: u, passcode: p, tokens, blooks: cloudBlooks })
     });
     setSync(res.ok ? `<strong style='color:#3fb950;'>Saved ${u} to Cloud!</strong>` : `Save failed (${res.status})`);
   } catch (e) { setSync("Cloud save error."); }
 }
-
 async function loadTop() {
   const base = SB_URL.replace(/\/+$/, ""), tb = document.getElementById("top-board");
   tb.style.display = "block"; tb.textContent = "Loading Top 5...";
   try {
-    const res = await fetch(`${base}/rest/v1/blinket_saves?select=username,tokens&order=tokens.desc&limit=5`, {
+    const res = await fetch(`${base}/rest/v1/blinket_saves?select=username,tokens,blooks&order=tokens.desc&limit=5`, {
       headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}` }
     });
     const rows = await res.json();
-    tb.innerHTML = "<strong>TOP 5 PLAYERS:</strong> " + rows.map((r, i) => `#${i + 1} <span style="color:#58a6ff;">${r.username}</span> (${fmt(Number(r.tokens))})`).join(" &nbsp;|&nbsp; ");
+    tb.innerHTML = "<strong>TOP 5 PLAYERS:</strong> " + rows.map((r, i) => {
+      const exp = (r.blooks && r.blooks._tokenExp) ? Number(r.blooks._tokenExp) : 0;
+      return `#${i + 1} <span style="color:#58a6ff;">${r.username}</span> (${fmt(Number(r.tokens), exp)})`;
+    }).join(" &nbsp;|&nbsp; ");
   } catch (e) { tb.textContent = "Failed to load leaderboard."; }
 }
 
-function hasGlitchUnlock() {
-  const baseBlinks = ALL_BLINKS.filter(b => !b.glitchPack);
-  const ownsAll200 = baseBlinks.every(b => (owned[b.id] || 0) > 0);
-  const ownsAnyGlitch = ALL_BLINKS.some(b => b.glitchPack && (owned[b.id] || 0) > 0);
-  return (ownsAll200 && tokens >= 1e100) || ownsAnyGlitch;
+function fmt(n, exp = 0) {
+  if (exp > 0) {
+    if (exp >= 1e100 && exp < 1e103) return (exp / 1e100).toFixed(2) + " Googolplex";
+    return "10^(" + fmt(exp, 0) + ")";
+  }
+  if (!Number.isFinite(n)) return "INFINITY";
+  if (n < 1e6) return Math.floor(n).toLocaleString();
+  if (n >= 1e100 && n < 1e103) return (n / 1e100).toFixed(2) + " Googol";
+  const units = ["M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc", "No", "Dc", "Ud", "Dd", "Td", "Qad", "Qid"];
+  const idx = Math.floor(Math.log10(n) / 3) - 2;
+  if (idx < units.length) return (n / Math.pow(10, (idx + 2) * 3)).toFixed(2) + units[idx];
+  return n.toExponential(2).replace("+", "");
 }
 
+function checkInfinityRollover() {
+  if (!Number.isFinite(tokens) || tokens >= 1e305) {
+    if (tokenExp === 0) tokenExp = 305;
+    tokens = 1e300;
+  }
+}
+
+function hasGlitchUnlock() {
+  const baseBlinks = ALL_BLINKS.filter(b => !b.glitchPack && !b.plexPack);
+  const ownsAll200 = baseBlinks.every(b => (owned[b.id] || 0) > 0);
+  const ownsAnyGlitch = ALL_BLINKS.some(b => b.glitchPack && (owned[b.id] || 0) > 0);
+  return (ownsAll200 && (tokens >= 1e100 || tokenExp > 0)) || ownsAnyGlitch;
+}
+
+function hasPlexUnlock() {
+  const prev230 = ALL_BLINKS.filter(b => !b.plexPack);
+  const ownsAll230 = prev230.every(b => (owned[b.id] || 0) > 0);
+  const ownsAnyPlex = ALL_BLINKS.some(b => b.plexPack && (owned[b.id] || 0) > 0);
+  return (ownsAll230 && tokenExp >= 1e100) || ownsAnyPlex;
+}
 
 function showTab(t) {
   ["farm", "upg", "pack", "bind"].forEach(id => {
@@ -662,59 +681,42 @@ function showTab(t) {
   if (t === "bind") renderBinder();
 }
 
-UPGRADES.push({
-  id: "plex_exp",
-  name: "Omega Tetration (x10 Token Exponent)",
-  cost: 1e300,
-  type: "exp",
-  val: 10,
-  icon: "♾️"
-});
-
-function fmt(n, exp = 0) {
-  if (exp > 0) {
-    if (exp >= 1e100 && exp < 1e103) return (exp / 1e100).toFixed(2) + " Googolplex";
-    return "10^(" + fmt(exp, 0) + ")";
-  }
-  if (n < 1e6) return Math.floor(n).toLocaleString();
-  if (n >= 1e100 && n < 1e103) return (n / 1e100).toFixed(2) + " Googol";
-  const units = ["M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc", "No", "Dc", "Ud", "Dd", "Td", "Qad", "Qid"];
-  const idx = Math.floor(Math.log10(n) / 3) - 2;
-  if (idx < units.length) return (n / Math.pow(10, (idx + 2) * 3)).toFixed(2) + units[idx];
-  return n.toExponential(2).replace("+", "");
-}
-
-function hasPlexUnlock() {
-  const prev230 = ALL_BLINKS.filter(b => !b.plexPack);
-  const ownsAll230 = prev230.every(b => (owned[b.id] || 0) > 0);
-  const ownsAnyPlex = ALL_BLINKS.some(b => b.plexPack && (owned[b.id] || 0) > 0);
-  return (ownsAll230 && tokenExp >= 1e100) || ownsAnyPlex;
-}
-  
 function updateHUD() {
+  checkInfinityRollover();
   const glitchOpen = hasGlitchUnlock();
+  const plexOpen = hasPlexUnlock();
   if (glitchOpen && !localStorage.getItem("blinket_glitch_alerted")) {
     localStorage.setItem("blinket_glitch_alerted", "1");
     const gb = document.getElementById("glitch-banner");
     if (gb) gb.style.display = "block";
     playFanfare(true);
   }
+  if (plexOpen && !localStorage.getItem("blinket_plex_alerted")) {
+    localStorage.setItem("blinket_plex_alerted", "1");
+    const gb = document.getElementById("glitch-banner");
+    if (gb) {
+      gb.innerHTML = `<div style="font-size:18px; font-weight:900; letter-spacing:1.5px; color:#fde047; text-shadow:0 0 12px #38bdf8;">♾️ TRANSCENDENCE ACHIEVED: 230/230 BLINKS &amp; 1 GOOGOLPLEX REACHED ♾️</div><div style="font-size:13px; color:#f0f6fc; margin:6px 0 10px;"><strong>THE GOOGOLPLEX SANCTUM</strong> has manifested in the Pack Shop!</div><button class="btn-accent" onclick="document.getElementById('glitch-banner').style.display='none'; showTab('pack');">ENTER GOOGOLPLEX SANCTUM</button>`;
+      gb.style.display = "block";
+    }
+    playFanfare(true);
+  }
   let unlocked = 0, visible = 0;
   ALL_BLINKS.forEach(b => {
     if (b.glitchPack && !glitchOpen) return;
+    if (b.plexPack && !plexOpen) return;
     const cnt = owned[b.id] || 0;
     if (cnt > 0) unlocked++;
     if (!b.secret || cnt > 0 || hackOn) visible++;
   });
-  document.getElementById("tok-disp").textContent = fmt(tokens);
-  document.getElementById("pwr-lbl").textContent = fmt(tapPwr);
+  document.getElementById("tok-disp").textContent = fmt(tokens, tokenExp);
+  document.getElementById("pwr-lbl").textContent = tokenExp > 0 ? `+${fmt(tapExp || 1)} Exp` : fmt(tapPwr);
   document.getElementById("col-cnt").textContent = `${unlocked}/${visible}`;
 }
 
-function spawnFloatText(e, amount) {
+function spawnFloatText(e, label) {
   const el = document.createElement("div");
   el.className = "float-txt";
-  el.textContent = `+${fmt(amount)}`;
+  el.textContent = label;
   const x = e && e.clientX ? e.clientX + (Math.random() * 24 - 12) : window.innerWidth / 2;
   const y = e && e.clientY ? e.clientY - 10 : window.innerHeight / 2;
   el.style.left = `${x}px`;
@@ -724,9 +726,16 @@ function spawnFloatText(e, amount) {
 }
 
 function spamTap(e) {
-  tokens += tapPwr;
+  if (tokenExp > 0) {
+    const gain = Math.max(1, tapExp || 1);
+    tokenExp += gain;
+    spawnFloatText(e, `+${fmt(gain)} Exp`);
+  } else {
+    tokens += tapPwr;
+    checkInfinityRollover();
+    spawnFloatText(e, `+${fmt(tapPwr)}`);
+  }
   playTone(580 + Math.random() * 180, 0.06, "triangle");
-  spawnFloatText(e, tapPwr);
   updateHUD(); saveLocal();
 }
 
@@ -743,22 +752,30 @@ function renderUpgrades() {
 
 function buyUpg(id) {
   const u = UPGRADES.find(x => x.id === id);
-  if (!u || tokens < u.cost) return;
-  tokens -= u.cost;
-  if (u.type === "tap") { tapPwr += u.val; u.cost = Math.round(u.cost * 1.6); }
-  else if (u.type === "mult") { tapPwr *= u.val; u.cost *= 100; }
-  else { autoPps += u.val; u.cost = Math.round(u.cost * 1.6); }
-  playFanfare(u.type === "mult"); updateHUD(); renderUpgrades(); saveLocal();
+  if (!u) return;
+  if (u.type === "exp") {
+    if (tokens < u.cost && tokenExp < 300) return;
+    if (tokenExp === 0) { tokens -= u.cost; tokenExp = 300; }
+    else { tokenExp *= u.val; }
+    tapExp = Math.max(1, (tapExp || 1) * 5);
+  } else {
+    if (tokens < u.cost) return;
+    tokens -= u.cost;
+    if (u.type === "tap") { tapPwr += u.val; u.cost = Math.round(u.cost * 1.6); }
+    else if (u.type === "mult") { tapPwr *= u.val; u.cost *= 100; checkInfinityRollover(); }
+  }
+  playFanfare(u.type === "mult" || u.type === "exp"); updateHUD(); renderUpgrades(); saveLocal();
 }
 
 function renderPacks() {
   const glitchOpen = hasGlitchUnlock();
-  const visiblePacks = PACKS.filter(pk => !pk.secretPack || glitchOpen);
+  const plexOpen = hasPlexUnlock();
+  const visiblePacks = PACKS.filter(pk => (!pk.secretPack || glitchOpen) && (!pk.plexPack || plexOpen));
   document.getElementById("packs-list").innerHTML = visiblePacks.map(pk => `
-    <div class="card" style="${pk.secretPack ? 'border-color:#00ffcc; box-shadow:0 0 22px rgba(0,255,204,0.35);' : ''}">
+    <div class="card" style="${pk.plexPack ? 'border-color:#fde047; box-shadow:0 0 26px rgba(253,224,71,0.45);' : (pk.secretPack ? 'border-color:#00ffcc; box-shadow:0 0 22px rgba(0,255,204,0.35);' : '')}">
       <div class="art">${pk.items[7].art}</div>
       <strong style="font-size:15px; letter-spacing:0.5px;">${pk.name}</strong>
-      <div style="color:#8b949e; font-size:12px; margin:6px 0 12px;"><span style="color:#fde047; font-weight:700;">${fmt(pk.cost)}</span> Tokens • 10 Blinks</div>
+      <div style="color:#8b949e; font-size:12px; margin:6px 0 12px;"><span style="color:#fde047; font-weight:700;">${pk.plexPack ? '1.00 Googolplex' : fmt(pk.cost)}</span> Tokens • 10 Blinks</div>
       <div style="display:flex; gap:6px; justify-content:center;">
         <button class="btn-primary" style="flex:1;" onclick="openPack('${pk.id}', 1)">Open 1x</button>
         <button class="btn-accent" style="flex:1;" onclick="openPack('${pk.id}', 10)">Open 10x</button>
@@ -770,11 +787,27 @@ function renderPacks() {
 function openPack(packId, count) {
   const pk = PACKS.find(p => p.id === packId);
   const res = document.getElementById("pack-result");
-  const totalCost = pk ? pk.cost * count : 0;
-  if (!pk || tokens < totalCost) {
-    res.style.display = "block"; res.innerHTML = `<strong style="color:#f85149;">Need ${fmt(totalCost)} Tokens!</strong>`; return;
+  if (!pk) return;
+
+  if (pk.plexPack) {
+    const expCost = 1e100 * count;
+    if (tokenExp < expCost) {
+      res.style.display = "block";
+      res.innerHTML = `<strong style="color:#f85149;">Need ${fmt(0, expCost)} Tokens!</strong>`;
+      return;
+    }
+    tokenExp -= expCost;
+    if (tokenExp < 305) tokenExp = 305;
+  } else {
+    const totalCost = pk.cost * count;
+    if (tokenExp === 0 && tokens < totalCost) {
+      res.style.display = "block";
+      res.innerHTML = `<strong style="color:#f85149;">Need ${fmt(totalCost)} Tokens!</strong>`;
+      return;
+    }
+    if (tokenExp === 0) tokens -= totalCost;
   }
-  tokens -= totalCost;
+
   const pulls = [];
   let hitSecret = false;
   for (let n = 0; n < count; n++) {
@@ -805,8 +838,10 @@ function openPack(packId, count) {
 
 function renderBinder() {
   const glitchOpen = hasGlitchUnlock();
+  const plexOpen = hasPlexUnlock();
   const visibleBlinks = ALL_BLINKS.filter(b => {
     if (b.glitchPack && !glitchOpen) return false;
+    if (b.plexPack && !plexOpen) return false;
     return !b.secret || (owned[b.id] || 0) > 0 || hackOn;
   });
   document.getElementById("binder-grid").innerHTML = visibleBlinks.map(b => {
@@ -827,13 +862,15 @@ function sellDupes() {
     const cnt = owned[b.id] || 0;
     if (cnt > 1) { earned += (cnt - 1) * b.sell; owned[b.id] = 1; }
   });
-  tokens += earned;
+  if (tokenExp === 0) {
+    tokens += earned;
+    checkInfinityRollover();
+  }
   if (earned > 0) playFanfare(false);
   updateHUD(); renderBinder(); saveLocal();
   if (curUser && curPass && earned > 0) saveCloud();
 }
 
-setInterval(() => { if (autoPps > 0) { tokens += autoPps; updateHUD(); saveLocal(); } }, 2000);
 updateHUD();
 </script>
 </body>
