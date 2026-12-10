@@ -592,14 +592,21 @@ THEMES.forEach((th, t) => {
 try {
   const loc = JSON.parse(localStorage.getItem("blinket_v3") || "null");
   if (loc) {
-    tokens = Number(loc.tokens) || 100; tapPwr = Number(loc.tapPwr) || 15; autoPps = Number(loc.autoPps) || 0;
-    tokenExp = Number(loc.tokenExp) || 0; tapExp = Number(loc.tapExp) || 0;
-    owned = loc.owned || {}; curUser = loc.user || ""; curPass = loc.pass || ""; hackOn = !!loc.hack;
+    tokens = Number(loc.tokens) || 100;
+    tapPwr = Number(loc.tapPwr) || 15;
+    autoPps = Number(loc.autoPps) || 0;
+    tokenExp = Number(loc.tokenExp) || 0;
+    tapExp = Number(loc.tapExp) || 0;
+    owned = loc.owned || {};
+    curUser = loc.user || "";
+    curPass = loc.pass || "";
+    hackOn = !!loc.hack;
     if (loc.upgCosts) UPGRADES.forEach(up => { if (loc.upgCosts[up.id]) up.cost = Number(loc.upgCosts[up.id]); });
   }
   if (curUser) document.getElementById("user-in").value = curUser;
   if (curPass) document.getElementById("pass-in").value = curPass;
 } catch (e) {}
+
 
 function saveLocal() {
   try {
