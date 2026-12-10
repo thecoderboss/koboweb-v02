@@ -621,15 +621,22 @@ async function saveCloud() {
     setSync(res.ok ? `<strong style='color:#3fb950;'>Saved ${u} to Cloud!</strong>` : `Save failed (${res.status})`);
   } catch (e) { setSync("Cloud save error."); }
 }
+
 async function loadTop() {
   const base = SB_URL.replace(/\/+$/, ""), tb = document.getElementById("top-board");
   tb.style.display = "block"; tb.textContent = "Loading Top 5...";
   try {
-    const res = await fetch(`${base}/rest/v1/blinket_saves?select=username,tokens,blooks&order=tokens.desc&limit=5`, {
+    const res = await fetch(`${base}/rest/v1/blinket_saves?select=username,tokens,blooks`, {
       headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}` }
     });
     const rows = await res.json();
-    tb.innerHTML = "<strong>TOP 5 PLAYERS:</strong> " + rows.map((r, i) => {
+    rows.sort((a, b) => {
+      const expA = (a.blooks && a.blooks._tokenExp) ? Number(a.blooks._tokenExp) : 0;
+      const expB = (b.blooks && b.blooks._tokenExp) ? Number(b.blooks._tokenExp) : 0;
+      if (expB !== expA) return expB - expA;
+      return Number(b.tokens) - Number(a.tokens);
+    });
+    tb.innerHTML = "<strong>TOP 5 PLAYERS:</strong> " + rows.slice(0, 5).map((r, i) => {
       const exp = (r.blooks && r.blooks._tokenExp) ? Number(r.blooks._tokenExp) : 0;
       return `#${i + 1} <span style="color:#58a6ff;">${r.username}</span> (${fmt(Number(r.tokens), exp)})`;
     }).join(" &nbsp;|&nbsp; ");
@@ -655,7 +662,11 @@ function checkInfinityRollover() {
     if (tokenExp === 0) tokenExp = 305;
     tokens = 1e300;
   }
+  if (!Number.isFinite(tokenExp) || tokenExp > 1e308) {
+    tokenExp = 1e308;
+  }
 }
+
 
 function hasGlitchUnlock() {
   const baseBlinks = ALL_BLINKS.filter(b => !b.glitchPack && !b.plexPack);
