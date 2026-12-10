@@ -207,7 +207,7 @@ function submitHack() {
   if (ans === "BLINKHACK") {
     hackOn = true; tokens += 5000;
     document.getElementById("hack-badge").innerHTML = "[X-RAY HACK ACTIVE]";
-    document.getElementById("hack-msg").innerHTML = "<strong>ACCESS GRANTED:</strong> All 40 Secret Blooks revealed + 5,000 Tokens!";
+    document.getElementById("hack-msg").innerHTML = "<strong>ACCESS GRANTED:</strong> All 40 Secret Blinks revealed + 5,000 Tokens!";
     saveLocal(); updateHUD(); renderBinder();
   } else {
     document.getElementById("hack-msg").innerHTML = "INVALID OVERRIDE CODE.";
@@ -364,7 +364,7 @@ function renderPacks() {
   for (var i = 0; i < PACKS.length; i++) {
     (function(pk) {
       var d = document.createElement("div"); d.className = "pack-card";
-      d.innerHTML = "<strong>" + pk.name + "</strong><br><span style='font-size:11px;'>Cost: " + pk.cost + " Tokens (10 Blooks)</span><br><button class='btn-dark' style='margin-top:5px;' onclick=\"openPack('" + pk.id + "')\">OPEN (" + pk.cost + ")</button>";
+      d.innerHTML = "<strong>" + pk.name + "</strong><br><span style='font-size:11px;'>Cost: " + pk.cost + " Tokens (10 Blinks)</span><br><button class='btn-dark' style='margin-top:5px;' onclick=\"openPack('" + pk.id + "')\">OPEN (" + pk.cost + ")</button>";
       box.appendChild(d);
     })(PACKS[i]);
   }
