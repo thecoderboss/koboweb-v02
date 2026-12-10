@@ -365,7 +365,7 @@
 <script>
 const SB_URL = "https://hzcnqfzyehoctkviyfwf.supabase.co";
 const SB_KEY = "sb_publishable_mEl59NFDbz1V7YS_kO_OTw_4PnkhrNT";
-let tokens = 100, tapPwr = 15, autoPps = 0, owned = {}, curUser = "", curPass = "", hackOn = false, muted = false;
+let tokens = 100, tapPwr = 15, autoPps = 0, owned = {}, curUser = "", curPass = "", hackOn = false, muted = false, tokenExp = 0, tapExp = 0;
 
 const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
 function playTone(freq, dur, type = "sine", delay = 0) {
@@ -419,6 +419,7 @@ const THEMES = [
   ["GLITCHED", 1e98, ["Null Pointer","Segfault","Z-Buffer Tear","NaN Entity","Corrupt Sprite","Memory Leak","Stack Overflow","404 Phantom","ERR_0xDEADBEEF","THE GLITCH ARCHITECT"], true],
   ["CORRUPTED KERNEL", 1e99, ["Dead Pixel","Bit Flip","Hex Dump","Static Ghost","Broken Shader","Race Condition","Deadlock","Kernel Panic","BSOD OVERLORD","SYSTEM ZERO"], true],
   ["GOOGOL REALM", 1e100, ["Googol Dust","Infinity Loop","Aleph Null","Hyperion","Omega Point","Transfinite","Void Singularity","Boundless Core","PARADOX CHROMA","ABSOLUTE GOOGOL"], true]
+  ["GOOGOLPLEX SANCTUM", 1e100, ["Hyper-Spark","Tetration Node","Power Tower","Cantor Dust","Ordinal Rift","Transfinite Eye","Aleph Omega","Boundless Titan","GOOGOLPLEX CHROMA","THE CREATOR'S BEYOND"], "plex"]
 ];
 
 const RAR_TABLE = [
@@ -661,7 +662,20 @@ function showTab(t) {
   if (t === "bind") renderBinder();
 }
 
-function fmt(n) {
+UPGRADES.push({
+  id: "plex_exp",
+  name: "Omega Tetration (x10 Token Exponent)",
+  cost: 1e300,
+  type: "exp",
+  val: 10,
+  icon: "♾️"
+});
+
+function fmt(n, exp = 0) {
+  if (exp > 0) {
+    if (exp >= 1e100 && exp < 1e103) return (exp / 1e100).toFixed(2) + " Googolplex";
+    return "10^(" + fmt(exp, 0) + ")";
+  }
   if (n < 1e6) return Math.floor(n).toLocaleString();
   if (n >= 1e100 && n < 1e103) return (n / 1e100).toFixed(2) + " Googol";
   const units = ["M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc", "No", "Dc", "Ud", "Dd", "Td", "Qad", "Qid"];
@@ -670,7 +684,12 @@ function fmt(n) {
   return n.toExponential(2).replace("+", "");
 }
 
-
+function hasPlexUnlock() {
+  const prev230 = ALL_BLINKS.filter(b => !b.plexPack);
+  const ownsAll230 = prev230.every(b => (owned[b.id] || 0) > 0);
+  const ownsAnyPlex = ALL_BLINKS.some(b => b.plexPack && (owned[b.id] || 0) > 0);
+  return (ownsAll230 && tokenExp >= 1e100) || ownsAnyPlex;
+}
   
 function updateHUD() {
   const glitchOpen = hasGlitchUnlock();
