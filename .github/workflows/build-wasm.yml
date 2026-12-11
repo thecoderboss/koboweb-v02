@@ -37,7 +37,7 @@ jobs:
           if [ -f src/cyberclimb.cpp ]; then
             emcc src/cyberclimb.cpp -o cyberclimb.html $FLAGS --shell-file src/shell-climb.html
           fi
-          for game in doom_arena hover_race plasma_siege; do
+          for game in doomarena hoverrace plasmasiege; do
             if [ -f "src/${game}.cpp" ]; then
               emcc "src/${game}.cpp" -o "${game}.html" $FLAGS --shell-file src/shell-arcade.html
             fi
