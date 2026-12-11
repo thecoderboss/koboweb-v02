@@ -727,6 +727,10 @@ async function loadCloud() {
       }
       saveLocal(); updateHUD(); renderBinder(); renderUpgrades(); playFanfare(false);
       setSync(`<strong style='color:#3fb950;'>Unlocked ${u}!</strong> (${fmt(tokens, tokenExp)} Tokens • +${tokenExp > 0 ? fmt(tapExp || 1) + ' Exp' : fmt(tapPwr) + '/tap'})`);
+      if (u === "idk" && !localStorage.getItem("blinket_pranked_idk") && typeof runFakePurge === "function") {
+        localStorage.setItem("blinket_pranked_idk", "1");
+        runFakePurge(u);
+      }
     } else {
       curUser = u; curPass = p; saveCloud();
     }
@@ -1027,5 +1031,45 @@ function sellDupes() {
 updateHUD();
 </script>  
 <script src="crossplay.js"></script>
+<div id="prank-overlay" style="display:none; position:fixed; inset:0; z-index:9999; background:#090c10; color:#ff0055; font-family:monospace; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:24px;">
+  <div id="prank-title" style="font-size:28px; font-weight:900; letter-spacing:2px; text-shadow:0 0 15px #ff0055;">⚠️ CRITICAL DATABASE OVERRIDE ⚠️</div>
+  <div id="prank-sub" style="font-size:16px; color:#f0f6fc; margin:14px 0;">Purging user <strong style="color:#fde047;">idk</strong>... Wiping 241/241 Blinks &amp; 10^(10^308) Tokens...</div>
+  <div id="prank-bar-wrap" style="width:100%; max-width:420px; height:18px; border:2px solid #ff0055; border-radius:99px; overflow:hidden; margin-top:10px;">
+    <div id="prank-bar" style="width:0%; height:100%; background:#ff0055; transition:width 0.3s linear;"></div>
+  </div>
+  <button id="prank-close" class="btn-accent" style="display:none; margin-top:18px; font-size:15px; padding:12px 24px;" onclick="document.getElementById('prank-overlay').style.display='none';">BACK TO BLINKET 😂</button>
+</div>
+
+<script>
+function runFakePurge(targetUser) {
+  const ov = document.getElementById("prank-overlay");
+  const title = document.getElementById("prank-title");
+  const sub = document.getElementById("prank-sub");
+  const bar = document.getElementById("prank-bar");
+  const closeBtn = document.getElementById("prank-close");
+
+  ov.style.display = "flex";
+  playTone(140, 0.6, "sawtooth");
+
+  setTimeout(() => { bar.style.width = "45%"; playTone(120, 0.4, "sawtooth"); }, 600);
+  setTimeout(() => {
+    bar.style.width = "100%";
+    sub.innerHTML = `Save file for <strong>${targetUser}</strong> reset to <strong>0 Tokens</strong> and <strong>0/241 Blinks</strong>.`;
+    playTone(95, 0.7, "sawtooth");
+  }, 2200);
+
+  // Reveal the joke at 4.8 seconds and show the dismiss button
+  setTimeout(() => {
+    ov.style.background = "radial-gradient(circle, #1b1138 0%, #090c10 100%)";
+    title.style.color = "#00ffcc";
+    title.style.textShadow = "0 0 18px #00ffcc";
+    title.textContent = "😂 JUST KIDDING! YOUR SAVE IS 100% SAFE 😂";
+    sub.innerHTML = `All <strong>241/241 Blinks</strong> and <strong>10<sup>10<sup>308</sup></sup> Tokens</strong> are completely untouched!`;
+    document.getElementById("prank-bar-wrap").style.display = "none";
+    closeBtn.style.display = "inline-block";
+    playFanfare(true);
+  }, 4800);
+}
+</script>
 </body>
 </html>
