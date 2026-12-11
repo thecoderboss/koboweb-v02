@@ -25,11 +25,13 @@ jobs:
           version: 3.1.64
 
       - name: Clone & Build Raylib for Web
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          REPO_URL="https://git""https://hub.com""raysan5/raylib.git"
-          git clone --depth 1 --branch 5.5 "$REPO_URL" /tmp/raylib
+          gh repo clone raysan5/raylib /tmp/raylib -- --depth 1 --branch 5.5
           cd /tmp/raylib/src
           make PLATFORM=PLATFORM_WEB -B
+
 
       - name: Compile src/cyberclimb.cpp to WebAssembly
         run: |
