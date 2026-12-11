@@ -4,8 +4,7 @@ on:
   push:
     branches: [ "main", "master" ]
     paths:
-      - "src/cyberclimb.cpp"
-      - "src/shell-climb.html"
+      - "src/**"
       - ".github/workflows/build-wasm.yml"
   workflow_dispatch:
 
@@ -32,24 +31,22 @@ jobs:
           cd /tmp/raylib/src
           make PLATFORM=PLATFORM_WEB -B
 
-
-      - name: Compile src/cyberclimb.cpp to WebAssembly
+      - name: Compile All C++ Cartridges
         run: |
-          emcc src/cyberclimb.cpp -o cyberclimb.html \
-            -Os -Wall \
-            -I/tmp/raylib/src \
-            -L/tmp/raylib/src \
-            -lraylib \
-            -s USE_GLFW=3 \
-            -s ASYNCIFY \
-            --shell-file src/shell-climb.html \
-            -DPLATFORM_WEB
+          FLAGS="-Os -Wall -I/tmp/raylib/src -L/tmp/raylib/src -lraylib -s USE_GLFW=3 -s ASYNCIFY -DPLATFORM_WEB"
+          if [ -f src/cyberclimb.cpp ]; then
+            emcc src/cyberclimb.cpp -o cyberclimb.html $FLAGS --shell-file src/shell-climb.html
+          fi
+          for game in doom_arena hover_race plasma_siege; do
+            if [ -f "src/${game}.cpp" ]; then
+              emcc "src/${game}.cpp" -o "${game}.html" $FLAGS --shell-file src/shell-arcade.html
+            fi
+          done
 
       - name: Commit compiled WASM files to repo
         run: |
-          BOT_EMAIL="github-actions[bot]@""users.noreply.""github.com"
           git config user.name "github-actions[bot]"
-          git config user.email "$BOT_EMAIL"
-          git add cyberclimb.html cyberclimb.js cyberclimb.wasm
-          git diff --staged --quiet || git commit -m "Auto-compile cyberclimb WASM"
+          git config user.email "github-actions[bot]@https://github.com"
+          git add *.html *.js *.wasm 2>/dev/null || true
+          git diff --staged --quiet || git commit -m "Auto-compile C++ WASM arcade cartridges"
           git push
