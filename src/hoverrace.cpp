@@ -6,8 +6,9 @@
 #include <emscripten/emscripten.h>
 #endif
 
-struct Gate { float z; float holeX; float width; bool isBoost; bool passed; };
+struct Gate  { float z; float holeX; float width; bool isBoost; bool passed; };
 struct Spark { Vector3 pos; Vector3 vel; Color col; float life; };
+struct Racer { float x; float z; float speed; float laneOffset; Color col; };
 
 Sound GenTone(float f1, float f2, float dur) {
     int rate = 22050, samples = (int)(rate * dur);
@@ -33,6 +34,7 @@ bool crashed = false;
 
 std::vector<Gate> gates;
 std::vector<Spark> sparks;
+std::vector<Racer> rivals;
 Sound sfxBoost, sfxCrash, sfxPass;
 
 float TrackCenterX(float z) {
@@ -49,7 +51,13 @@ void SpawnSparks(Vector3 p, Color c, int count) {
 void ResetRace() {
     shipX = 0.0f; shipVX = 0.0f; distZ = 0.0f; speed = 38.0f;
     boostTimer = 0.0f; energy = 100.0f; shield = 3; score = 0; crashed = false;
-    gates.clear(); sparks.clear();
+    gates.clear(); sparks.clear(); rivals.clear();
+
+    Color rCols[4] = { RED, GOLD, LIME, PURPLE };
+    for (int i = 0; i < 4; i++) {
+        rivals.push_back({ (i - 1.5f) * 3.5f, -12.0f - i * 14.0f, 40.0f + i * 2.2f, (i - 1.5f) * 3.8f, rCols[i] });
+    }
+
     for (int i = 1; i <= 18; i++) {
         float gz = -i * 26.0f;
         float cx = TrackCenterX(gz);
@@ -66,7 +74,6 @@ void UpdateFrame() {
     if (crashed) {
         if (IsKeyPressed(KEY_R)) ResetRace();
     } else {
-        // Steering (A/D or Left/Right)
         float steer = 0.0f;
         if (IsKeyDown(KEY_A) || IsKeyDown(KEY_LEFT))  steer -= 1.0f;
         if (IsKeyDown(KEY_D) || IsKeyDown(KEY_RIGHT)) steer += 1.0f;
@@ -75,7 +82,6 @@ void UpdateFrame() {
         shipX += shipVX * dt;
         rollAngle = Lerp(rollAngle, -steer * 26.0f, 10.0f * dt);
 
-        // Manual Turbo Boost (SPACE or SHIFT)
         if ((IsKeyDown(KEY_SPACE) || IsKeyDown(KEY_LEFT_SHIFT)) && energy > 5.0f) {
             boostTimer = 0.15f;
             energy = fmaxf(0.0f, energy - 38.0f * dt);
@@ -92,14 +98,12 @@ void UpdateFrame() {
         distZ -= speed * dt;
         score = (int)(-distZ * 0.5f);
 
-        // Track Edge Wall Guard
         float center = TrackCenterX(distZ);
         if (fabsf(shipX - center) > 10.5f) {
             shipX = center + ((shipX > center) ? 10.5f : -10.5f);
             shipVX *= -0.4f;
         }
 
-        // Gate & Boost Pad Collisions + Recycling
         for (auto &g : gates) {
             if (!g.passed && g.z >= distZ - 1.2f) {
                 g.passed = true;
@@ -133,6 +137,30 @@ void UpdateFrame() {
             }
         }
     }
+    // Update AI Rival Hovercrafts
+    int rank = 1;
+    if (!crashed) {
+        for (int i = 0; i < (int)rivals.size(); i++) {
+            auto &rv = rivals[i];
+            float targetX = TrackCenterX(rv.z) + rv.laneOffset + sinf(timeAcc * 1.8f + i) * 2.2f;
+            rv.x = Lerp(rv.x, targetX, 4.5f * dt);
+
+            float gap = distZ - rv.z;
+            float rubber = (gap > 45.0f) ? -6.0f : ((gap < -25.0f) ? 8.0f : 0.0f);
+            rv.z -= (rv.speed + rubber) * dt;
+
+            if (rv.z < distZ) rank++;
+
+            if (fabsf(rv.z - distZ) < 2.6f && fabsf(rv.x - shipX) < 1.8f) {
+                float pushDir = (shipX >= rv.x) ? 1.0f : -1.0f;
+                shipVX += pushDir * 18.0f;
+                rv.x -= pushDir * 0.8f;
+                PlaySound(sfxCrash);
+                SpawnSparks({ (shipX + rv.x) * 0.5f, 0.9f, distZ }, GOLD, 10);
+            }
+        }
+    }
+
     // Update 3D Sparks
     for (int i = (int)sparks.size() - 1; i >= 0; i--) {
         sparks[i].pos = Vector3Add(sparks[i].pos, Vector3Scale(sparks[i].vel, dt));
@@ -187,9 +215,17 @@ void UpdateFrame() {
         DrawCubeWires(shipPos, 1.55f, 0.5f, 2.85f, WHITE);
         DrawCube((Vector3){ shipX - 1.1f, hoverY - 0.05f, distZ + 0.4f }, 0.8f, 0.2f, 1.4f, MAGENTA);
         DrawCube((Vector3){ shipX + 1.1f, hoverY - 0.05f, distZ + 0.4f }, 0.8f, 0.2f, 1.4f, MAGENTA);
-        // Thruster Flame
         float flameLen = (boostTimer > 0.0f) ? 2.2f : 0.9f;
         DrawCylinderEx((Vector3){ shipX, hoverY, distZ + 1.4f }, (Vector3){ shipX, hoverY, distZ + 1.4f + flameLen }, 0.35f, 0.0f, 8, (boostTimer > 0.0f) ? (Color){ 0, 255, 204, 255 } : ORANGE);
+
+        // AI Rival Hovercrafts
+        for (int i = 0; i < (int)rivals.size(); i++) {
+            auto &rv = rivals[i];
+            float ry = 0.75f + sinf(timeAcc * 10.0f + i) * 0.08f;
+            DrawCube((Vector3){ rv.x, ry, rv.z }, 1.5f, 0.45f, 2.8f, rv.col);
+            DrawCubeWires((Vector3){ rv.x, ry, rv.z }, 1.55f, 0.5f, 2.85f, WHITE);
+            DrawCylinderEx((Vector3){ rv.x, ry, rv.z + 1.4f }, (Vector3){ rv.x, ry, rv.z + 2.5f }, 0.32f, 0.0f, 8, YELLOW);
+        }
 
         for (auto &s : sparks) DrawCube(s.pos, 0.18f, 0.18f, 0.18f, Fade(s.col, s.life * 2.5f));
     EndMode3D();
@@ -198,7 +234,7 @@ void UpdateFrame() {
 
     // Top HUD
     DrawRectangle(0, 0, 900, 42, Fade(BLACK, 0.75f));
-    DrawText(TextFormat("HOVERRACE // SPEED: %d KM/H   SHIELDS: %d/3   SCORE: %d", (int)(speed * 8.5f), shield, score), 16, 12, 17, SKYBLUE);
+    DrawText(TextFormat("POS: %d/5  |  SPEED: %d KM/H  |  SHIELDS: %d/3  |  SCORE: %d", rank, (int)(speed * 8.5f), shield, score), 16, 12, 16, SKYBLUE);
 
     DrawRectangle(710, 12, 170, 18, (Color){ 25, 30, 45, 255 });
     DrawRectangle(710, 12, (int)(170 * (energy / 100.0f)), 18, (Color){ 0, 255, 204, 255 });
@@ -209,10 +245,10 @@ void UpdateFrame() {
         DrawRectangle(220, 180, 460, 150, Fade(BLACK, 0.88f));
         DrawRectangleLines(220, 180, 460, 150, RED);
         DrawText("HULL DESTROYED", 335, 205, 24, RED);
-        DrawText(TextFormat("DISTANCE SCORE: %d", score), 335, 245, 18, WHITE);
+        DrawText(TextFormat("FINAL POS: %d/5  |  SCORE: %d", rank, score), 300, 245, 18, WHITE);
         DrawText("PRESS [R] TO RACE AGAIN", 315, 285, 18, GOLD);
     } else {
-        DrawText("[A/D or Left/Right] Steer  [SPACE / SHIFT] Manual Turbo Boost  [CYAN PADS] Super Boost", 16, 494, 14, LIGHTGRAY);
+        DrawText("[A/D or Left/Right] Steer  [SPACE / SHIFT] Turbo Boost  [BUMP RIVALS] Knock Sideways", 16, 494, 14, LIGHTGRAY);
     }
     EndDrawing();
 }
