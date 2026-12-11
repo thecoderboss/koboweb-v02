@@ -1,0 +1,53 @@
+name: Build Raylib WASM
+
+on:
+  push:
+    branches: [ "main", "master" ]
+    paths:
+      - "src/cyberclimb.cpp"
+      - "src/shell-climb.html"
+      - ".github/workflows/build-wasm.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Emscripten (emsdk)
+        uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: 3.1.64
+
+      - name: Clone & Build Raylib for Web
+        run: |
+          REPO_URL="https://""https://github.com""raysan5/raylib.git"
+          git clone --depth 1 --branch 5.5 "$REPO_URL" /tmp/raylib
+          cd /tmp/raylib/src
+          make PLATFORM=PLATFORM_WEB -B
+
+      - name: Compile src/cyberclimb.cpp to WebAssembly
+        run: |
+          emcc src/cyberclimb.cpp -o cyberclimb.html \
+            -Os -Wall \
+            -I/tmp/raylib/src \
+            -L/tmp/raylib/src \
+            -lraylib \
+            -s USE_GLFW=3 \
+            -s ASYNCIFY \
+            --shell-file src/shell-climb.html \
+            -DPLATFORM_WEB
+
+      - name: Commit compiled WASM files to repo
+        run: |
+          BOT_EMAIL="github-actions[bot]@""users.noreply.""github.com"
+          git config user.name "github-actions[bot]"
+          git config user.email "$BOT_EMAIL"
+          git add cyberclimb.html cyberclimb.js cyberclimb.wasm
+          git diff --staged --quiet || git commit -m "Auto-compile cyberclimb WASM"
+          git push
