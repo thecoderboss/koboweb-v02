@@ -1,4 +1,4 @@
-// Register Exclusive #241 Blink (Unobtainable in Packs — Earned Only via Live Arena!)
+// Register Exclusive #241 Blink (1-of-1 Arena Champion Trophy)
 const ARENA_BLINK = {
   id: "b_arena_241",
   name: "ARENA OVERLORD",
@@ -28,7 +28,8 @@ if (typeof ALL_BLINKS !== "undefined" && !ALL_BLINKS.some(b => b.id === "b_arena
 
 let sbClient = null, mpChan = null, mpLobbyChan = null, mpRoom = "", mpRole = 0;
 let mpMyName = "", mpOppName = "", mpMyScore = 0, mpOppScore = 0;
-let mpMyBlink = "", mpOppBlink = "", mpRound = 0, mpSec = 15, mpTimer = null;
+let mpMyBlink = "", mpOppBlink = "", mpMyStrike = 0, mpOppStrike = 0, mpStrikePos = 0, mpStrikeInt = null;
+let mpRound = 0, mpSec = 15, mpTimer = null, mpHadTrophy = false;
 
 function getSB() {
   if (!sbClient && window.supabase) {
@@ -39,6 +40,11 @@ function getSB() {
 
 function mpGetName() {
   return (curUser || document.getElementById("user-in").value || ("Player_" + Math.floor(100 + Math.random() * 900))).trim();
+}
+
+function getBlinkElem(bId) {
+  const tier = Number((bId || "").split("_")[1] || 0);
+  return ["CYBER", "NATURE", "VOID"][tier % 3];
 }
 
 function mpFindMatch() {
@@ -95,10 +101,11 @@ function mpJoinPrivate() {
   mpMyName = mpGetName();
   mpJoinRoom("PRIV_" + pin, 2, "");
 }
+
 function mpJoinRoom(room, role, oppName) {
   const sb = getSB();
   mpRoom = room; mpRole = role; mpOppName = oppName;
-  mpMyScore = 0; mpOppScore = 0; mpMyBlink = ""; mpOppBlink = ""; mpRound = 0;
+  mpMyScore = 0; mpOppScore = 0; mpMyBlink = ""; mpOppBlink = ""; mpMyStrike = 0; mpOppStrike = 0; mpRound = 0;
   document.getElementById("mp-lobby").style.display = "none";
   document.getElementById("mp-stage").style.display = "block";
 
@@ -119,8 +126,9 @@ function mpJoinRoom(room, role, oppName) {
   });
   mpChan.on("broadcast", { event: "blink" }, ({ payload }) => {
     mpOppBlink = payload.blinkId;
+    mpOppStrike = payload.strike || 100;
     mpRender();
-    if (mpRole === 1 && mpMyBlink && mpOppBlink && mpRound === 2) {
+    if (mpRole === 1 && mpMyStrike > 0 && mpOppStrike > 0 && mpRound === 2) {
       setTimeout(() => mpStartRound(2.5), 600);
     }
   });
@@ -130,10 +138,10 @@ function mpJoinRoom(room, role, oppName) {
     else mpRender();
   });
 }
-
 function mpStartRound(r) {
   mpRound = r;
   if (mpTimer) clearInterval(mpTimer);
+  if (mpStrikeInt) clearInterval(mpStrikeInt);
   if (mpRole === 1 && mpChan) {
     mpChan.send({ type: "broadcast", event: "round", payload: { round: r } });
   }
@@ -145,32 +153,44 @@ function mpStartRound(r) {
       if (tEl) tEl.textContent = mpSec;
       if (mpSec <= 0) {
         clearInterval(mpTimer);
-        if (mpRole === 1) mpStartRound(r === 1 ? 2 : 4);
+        if (mpRole === 1) mpStartRound(r === 1 ? 1.5 : 4);
       }
     }, 1000);
   }
+  if (r === 2) {
+    mpMyStrike = 0; mpOppStrike = 0; mpStrikePos = 0;
+  }
   if (r === 2.5) {
-    const pwr = id => {
+    const basePwr = id => {
       const b = ALL_BLINKS.find(x => x.id === id);
-      if (!b) return 10;
-      const base = { Uncommon: 20, Rare: 50, Epic: 100, Legendary: 180, Chroma: 300, UNIQUE: 450, MYSTICAL: 650, TRANSCENDENT: 999 }[b.rar] || 20;
-      const tier = Number((b.id.split("_")[1]) || 0);
-      return base + tier * 15;
+      if (!b) return 50;
+      return { Uncommon: 60, Rare: 80, Epic: 100, Legendary: 120, Chroma: 140, UNIQUE: 160, MYSTICAL: 180, TRANSCENDENT: 200 }[b.rar] || 60;
     };
-    if (pwr(mpMyBlink) >= pwr(mpOppBlink)) {
-      mpMyScore += 250;
+    const eMe = getBlinkElem(mpMyBlink), eOp = getBlinkElem(mpOppBlink);
+    const beats = { CYBER: "VOID", VOID: "NATURE", NATURE: "CYBER" };
+    const multMe = beats[eMe] === eOp ? 2.5 : (beats[eOp] === eMe ? 0.6 : 1);
+    const multOp = beats[eOp] === eMe ? 2.5 : (beats[eMe] === eOp ? 0.6 : 1);
+    const totalMe = Math.round(basePwr(mpMyBlink) * multMe) + mpMyStrike;
+    const totalOp = Math.round(basePwr(mpOppBlink) * multOp) + mpOppStrike;
+
+    if (totalMe >= totalOp) {
+      mpMyScore += 300;
       if (mpChan) mpChan.send({ type: "broadcast", event: "score", payload: { score: mpMyScore } });
     }
     playFanfare(true);
-    if (mpRole === 1) setTimeout(() => mpStartRound(3), 4200);
+    if (mpRole === 1) setTimeout(() => mpStartRound(3), 4800);
   }
   if (r === 4) {
     const wonMatch = mpMyScore >= mpOppScore;
-    if (wonMatch) {
-      owned["b_arena_241"] = (owned["b_arena_241"] || 0) + 1;
+    mpHadTrophy = (owned["b_arena_241"] || 0) > 0;
+    if (wonMatch && !mpHadTrophy) {
+      owned["b_arena_241"] = 1;
       playFanfare(true);
     }
-    if (tokenExp === 0) { tokens += 10000; checkInfinityRollover(); }
+    if (tokenExp === 0) {
+      tokens += (wonMatch && mpHadTrophy) ? 25000 : 10000;
+      checkInfinityRollover();
+    }
     updateHUD(); saveLocal();
     if (curUser && curPass) saveCloud();
   }
@@ -186,10 +206,24 @@ function mpTap() {
 
 function mpPickBlink(bId) {
   mpMyBlink = bId;
-  playTone(880, 0.12, "sine");
-  if (mpChan) mpChan.send({ type: "broadcast", event: "blink", payload: { blinkId: bId } });
+  mpStrikePos = 0;
   mpRender();
-  if (mpRole === 1 && mpMyBlink && mpOppBlink && mpRound === 2) {
+  if (mpStrikeInt) clearInterval(mpStrikeInt);
+  mpStrikeInt = setInterval(() => {
+    mpStrikePos = (mpStrikePos + 4) % 100;
+    const needle = document.getElementById("mp-needle");
+    if (needle) needle.style.left = mpStrikePos + "%";
+  }, 25);
+}
+
+function mpLockStrike() {
+  if (mpStrikeInt) clearInterval(mpStrikeInt);
+  const dist = Math.abs(50 - mpStrikePos);
+  mpMyStrike = Math.max(50, Math.round(600 - dist * 11));
+  playTone(mpMyStrike >= 500 ? 1046 : 659, 0.15, "triangle");
+  if (mpChan) mpChan.send({ type: "broadcast", event: "blink", payload: { blinkId: mpMyBlink, strike: mpMyStrike } });
+  mpRender();
+  if (mpRole === 1 && mpMyStrike > 0 && mpOppStrike > 0 && mpRound === 2) {
     setTimeout(() => mpStartRound(2.5), 600);
   }
 }
@@ -197,6 +231,7 @@ function mpPickBlink(bId) {
 function mpLeave(silent = false) {
   const sb = getSB();
   if (mpTimer) clearInterval(mpTimer);
+  if (mpStrikeInt) clearInterval(mpStrikeInt);
   if (sb && mpChan) { sb.removeChannel(mpChan); mpChan = null; }
   if (sb && mpLobbyChan) { sb.removeChannel(mpLobbyChan); mpLobbyChan = null; }
   mpRoom = ""; mpRound = 0;
@@ -206,7 +241,6 @@ function mpLeave(silent = false) {
     document.getElementById("mp-status").textContent = "Ready for live WebSocket battle!";
   }
 }
-
 function mpRender() {
   const st = document.getElementById("mp-stage");
   if (mpRound === 0) {
@@ -221,27 +255,41 @@ function mpRender() {
       <div style="display:flex; justify-content:space-between; font-weight:800; margin:10px 0 4px;">
         <span style="color:#58a6ff;">${mpMyName}: ${mpMyScore}</span><span style="color:#f778ba;">${mpOppName || "Opponent"}: ${mpOppScore}</span>
       </div>
-      <div style="width:100%; height:16px; background:#f778ba; border-radius:99px; overflow:hidden; margin-bottom:14px; border:1px solid #fff;">
+      <div style="width:100%; height:16px; background:#f778ba; border-radius:99px; overflow:hidden; margin-bottom:16px; border:1px solid #fff;">
         <div style="width:${pct}%; height:100%; background:#58a6ff; transition:width 0.08s linear;"></div>
       </div>
       <button class="spam-btn" style="width:100%; max-width:340px;" onclick="mpTap()">⚡ PUSH BAR! (+1)</button>`;
+  } else if (mpRound === 1.5) {
+    st.innerHTML = `<div style="display:flex; justify-content:flex-end; margin-bottom:14px;">
+        ${mpRole === 1 ? `<button class="btn-accent" onclick="mpStartRound(2)">PROCEED TO CARD CLASH ➡️</button>` : `<span style="color:#fde047; font-weight:800;">⏳ Host advancing to Round 2...</span>`}
+      </div>
+      <div style="font-size:18px; font-weight:900; color:#3fb950;">🛑 ROUND 1 COMPLETE! HANDS OFF SPAM BUTTON!</div>
+      <div style="color:#8b949e; font-size:13px; margin-top:6px;">Element Rules: <strong>CYBER</strong> beats <strong>VOID</strong> • <strong>VOID</strong> beats <strong>NATURE</strong> • <strong>NATURE</strong> beats <strong>CYBER</strong> (2.5x Power!)</div>`;
   } else if (mpRound === 2) {
-    if (mpMyBlink) {
-      st.innerHTML = `<div style="color:#a371f7; font-weight:900;">ROUND 2 OF 3: BLINK CARD CLASH</div><div style="margin:16px 0; color:#8b949e;">Champion locked in! Waiting for ${mpOppName || "opponent"}...</div>`;
+    if (mpMyStrike > 0) {
+      st.innerHTML = `<div style="color:#a371f7; font-weight:900;">ROUND 2 OF 3: BLINK CARD CLASH</div><div style="margin:16px 0; color:#8b949e;">Strike Locked (+${mpMyStrike} Power)! Waiting for ${mpOppName || "opponent"}...</div>`;
+    } else if (mpMyBlink) {
+      st.innerHTML = `<div style="color:#fde047; font-weight:900; margin-bottom:8px;">🎯 STOP THE NEEDLE IN THE GOLD CENTER!</div>
+        <div style="position:relative; width:100%; max-width:360px; height:24px; margin:14px auto; background:#161b22; border:2px solid #fff; border-radius:99px; overflow:hidden;">
+          <div style="position:absolute; left:42%; width:16%; height:100%; background:#fde047;"></div>
+          <div id="mp-needle" style="position:absolute; left:0%; width:4px; height:100%; background:#ff0055;"></div>
+        </div>
+        <button class="btn-primary" style="font-size:16px; padding:12px 28px;" onclick="mpLockStrike()">⚡ LOCK CRITICAL STRIKE!</button>`;
     } else {
       const ownedList = ALL_BLINKS.filter(b => (owned[b.id] || 0) > 0).slice(-8);
       const choices = ownedList.length ? ownedList : ALL_BLINKS.slice(0, 4);
-      st.innerHTML = `<div style="color:#a371f7; font-weight:900; margin-bottom:10px;">ROUND 2 OF 3: PICK YOUR CHAMPION BLINK!</div>
-        <div class="grid-cards">${choices.map(b => `<div class="card r-${b.rar}" style="cursor:pointer;" onclick="mpPickBlink('${b.id}')"><div class="art">${b.art}</div><strong>${b.name}</strong><br><span class="rar-badge">${b.rar}</span></div>`).join("")}</div>`;
+      st.innerHTML = `<div style="color:#a371f7; font-weight:900; margin-bottom:4px;">ROUND 2 OF 3: PICK YOUR CHAMPION BLINK!</div>
+        <div style="font-size:12px; color:#8b949e; margin-bottom:10px;">CYBER &gt; VOID &gt; NATURE &gt; CYBER (2.5x Multiplier)</div>
+        <div class="grid-cards">${choices.map(b => `<div class="card r-${b.rar}" style="cursor:pointer;" onclick="mpPickBlink('${b.id}')"><div style="font-size:10px; font-weight:900; color:#00ffcc;">[${getBlinkElem(b.id)}]</div><div class="art">${b.art}</div><strong>${b.name}</strong><br><span class="rar-badge">${b.rar}</span></div>`).join("")}</div>`;
     }
   } else if (mpRound === 2.5) {
     const bMe = ALL_BLINKS.find(x => x.id === mpMyBlink) || ALL_BLINKS[0];
     const bOp = ALL_BLINKS.find(x => x.id === mpOppBlink) || ALL_BLINKS[0];
-    st.innerHTML = `<div style="color:#fde047; font-weight:900; margin-bottom:12px;">⚔️ BLINK CLASH SHOWDOWN! (+250 PTS TO WINNER) ⚔️</div>
+    st.innerHTML = `<div style="color:#fde047; font-weight:900; margin-bottom:12px;">⚔️ BLINK CLASH SHOWDOWN! (+300 PTS TO WINNER) ⚔️</div>
       <div style="display:flex; justify-content:center; align-items:center; gap:18px; flex-wrap:wrap;">
-        <div class="card r-${bMe.rar}" style="width:165px;"><div style="font-size:11px; color:#58a6ff;">${mpMyName}</div><div class="art">${bMe.art}</div><strong>${bMe.name}</strong><br><span class="rar-badge">${bMe.rar}</span></div>
+        <div class="card r-${bMe.rar}" style="width:165px;"><div style="font-size:11px; color:#58a6ff;">${mpMyName} [${getBlinkElem(bMe.id)}]</div><div class="art">${bMe.art}</div><strong>${bMe.name}</strong><div style="font-size:11px; color:#fde047; margin-top:4px;">Strike: +${mpMyStrike}</div></div>
         <div style="font-size:26px; font-weight:900; color:#ff0055;">VS</div>
-        <div class="card r-${bOp.rar}" style="width:165px;"><div style="font-size:11px; color:#f778ba;">${mpOppName}</div><div class="art">${bOp.art}</div><strong>${bOp.name}</strong><br><span class="rar-badge">${bOp.rar}</span></div>
+        <div class="card r-${bOp.rar}" style="width:165px;"><div style="font-size:11px; color:#f778ba;">${mpOppName} [${getBlinkElem(bOp.id)}]</div><div class="art">${bOp.art}</div><strong>${bOp.name}</strong><div style="font-size:11px; color:#fde047; margin-top:4px;">Strike: +${mpOppStrike}</div></div>
       </div>`;
   } else if (mpRound === 3) {
     const teamDmg = mpMyScore + mpOppScore;
@@ -252,7 +300,7 @@ function mpRender() {
     const won = mpMyScore >= mpOppScore;
     st.innerHTML = `<div style="font-size:22px; font-weight:900; color:${won ? '#fde047' : '#58a6ff'}; margin-bottom:8px;">${won ? "🏆 VICTORY! YOU ARE THE ARENA CHAMPION! 🏆" : `⚔️ ${mpOppName} WON THE DUEL! ⚔️`}</div>
       <div style="margin-bottom:10px;">Final Score: <strong>${mpMyName} (${mpMyScore})</strong> vs <strong>${mpOppName} (${mpOppScore})</strong></div>
-      ${won ? `<div style="margin:12px auto; max-width:220px;" class="card r-TRANSCENDENT"><div style="font-size:11px; color:#00ffcc; font-weight:800;">NEW #241 BLINK UNLOCKED!</div><div class="art">${ARENA_BLINK.art}</div><strong>${ARENA_BLINK.name}</strong><br><span class="rar-badge">TRANSCENDENT</span></div>` : `<div style="color:#8b949e; font-size:13px; margin-bottom:12px;">Win a live match to unlock the exclusive #241 <strong>ARENA OVERLORD</strong> Blink!</div>`}
+      ${won ? `<div style="margin:12px auto; max-width:240px;" class="card r-TRANSCENDENT"><div style="font-size:11px; color:#00ffcc; font-weight:800;">${mpHadTrophy ? "👑 CHAMPION TROPHY VERIFIED (+25,000 TOKENS)" : "✨ NEW #241 BLINK UNLOCKED!"}</div><div class="art">${ARENA_BLINK.art}</div><strong>${ARENA_BLINK.name}</strong><br><span class="rar-badge">TRANSCENDENT (1 OF 1)</span></div>` : `<div style="color:#8b949e; font-size:13px; margin-bottom:12px;">Win a live match to unlock the exclusive #241 <strong>ARENA OVERLORD</strong> Blink!</div>`}
       <button class="btn-primary" onclick="mpLeave()">Back to Lobby</button>`;
   }
 }
