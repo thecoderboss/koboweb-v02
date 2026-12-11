@@ -26,7 +26,7 @@ jobs:
 
       - name: Clone & Build Raylib for Web
         run: |
-          REPO_URL="https://""https://github.com""raysan5/raylib.git"
+          REPO_URL="https://git""https://hub.com""raysan5/raylib.git"
           git clone --depth 1 --branch 5.5 "$REPO_URL" /tmp/raylib
           cd /tmp/raylib/src
           make PLATFORM=PLATFORM_WEB -B
