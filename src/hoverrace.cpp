@@ -189,7 +189,7 @@ void UpdateFrame() {
         DrawCube((Vector3){ shipX + 1.1f, hoverY - 0.05f, distZ + 0.4f }, 0.8f, 0.2f, 1.4f, MAGENTA);
         // Thruster Flame
         float flameLen = (boostTimer > 0.0f) ? 2.2f : 0.9f;
-        DrawCone((Vector3){ shipX, hoverY, distZ + 1.4f }, 0.35f, flameLen, 8, (boostTimer > 0.0f) ? (Color){ 0, 255, 204, 255 } : ORANGE);
+        DrawCylinderEx((Vector3){ shipX, hoverY, distZ + 1.4f }, (Vector3){ shipX, hoverY, distZ + 1.4f + flameLen }, 0.35f, 0.0f, 8, (boostTimer > 0.0f) ? (Color){ 0, 255, 204, 255 } : ORANGE);
 
         for (auto &s : sparks) DrawCube(s.pos, 0.18f, 0.18f, 0.18f, Fade(s.col, s.life * 2.5f));
     EndMode3D();
