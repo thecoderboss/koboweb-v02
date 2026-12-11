@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>CLASSIFIED // C++ 3D CYBER-CLIMB</title>
+<style>
+  body { margin: 0; background: #04030c; color: #00ffcc; font-family: monospace; text-align: center; overflow: hidden; }
+  canvas { display: block; margin: 12px auto; border: 2px solid #00ffcc; box-shadow: 0 0 24px rgba(0,255,204,0.35); }
+  #kobo-warn { display: none; background: #fff; color: #000; height: 100vh; padding: 24px; text-align: left; }
+</style>
+</head>
+<body>
+<div id="kobo-warn">
+  <h2>[FATAL E-INK OVERLOAD // ERROR 0xC0B0]</h2>
+  <p><strong>UNSUPPORTED HARDWARE DETECTED:</strong> Kobo E-Ink Display.</p>
+  <p>This secret cartridge runs compiled C++ OpenGL 3D tower shaders at 60 FPS. Running this on e-ink could brick your device.</p>
+  <p><a href="index.html" style="color:#000; font-weight:bold;">&lt; EMERGENCY REBOOT TO KOBOWEB - v02</a></p>
+</div>
+<div id="pc-wrap">
+  <div style="padding-top:8px; font-size:13px;">
+    <strong>[SECRET CARTRIDGE: C++ 3D CYBER-CLIMB]</strong> | [WASD] Run • [SPACE] Double-Jump • [SHIFT/E] Air-Dash • [R] Reset • <a href="index.html" style="color:#ff007f;">[EXIT]</a>
+  </div>
+  <canvas id="canvas" oncontextmenu="event.preventDefault()"></canvas>
+</div>
+<script>
+  if (navigator.userAgent.indexOf("Kobo") !== -1 || typeof WebAssembly === "undefined") {
+    document.getElementById("pc-wrap").style.display = "none";
+    document.getElementById("kobo-warn").style.display = "block";
+  }
+  var Module = { canvas: document.getElementById("canvas") };
+</script>
+{{{ SCRIPT }}}
+</body>
+</html>
