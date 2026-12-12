@@ -27,9 +27,9 @@ Sound GenTone(float f1, float f2, float dur) {
 }
 
 Camera3D cam = { { 0.0f, 3.2f, 6.0f }, { 0.0f, 1.2f, -12.0f }, { 0.0f, 1.0f, 0.0f }, 75.0f, CAMERA_PERSPECTIVE };
-float shipX = 0.0f, shipVX = 0.0f, distZ = 0.0f, speed = 38.0f, boostTimer = 0.0f, energy = 100.0f;
+float shipX = 0.0f, shipVX = 0.0f, distZ = 0.0f, speed = 32.0f, boostTimer = 0.0f, energy = 100.0f;
 float rollAngle = 0.0f, timeAcc = 0.0f, hitFlash = 0.0f;
-int score = 0, shield = 3;
+int score = 0, shield = 5; // Increased starting shields from 3 to 5
 bool crashed = false;
 
 std::vector<Gate> gates;
@@ -49,20 +49,22 @@ void SpawnSparks(Vector3 p, Color c, int count) {
 }
 
 void ResetRace() {
-    shipX = 0.0f; shipVX = 0.0f; distZ = 0.0f; speed = 38.0f;
-    boostTimer = 0.0f; energy = 100.0f; shield = 3; score = 0; crashed = false;
+    shipX = 0.0f; shipVX = 0.0f; distZ = 0.0f; speed = 32.0f;
+    boostTimer = 0.0f; energy = 100.0f; shield = 5; score = 0; crashed = false;
     gates.clear(); sparks.clear(); rivals.clear();
 
     Color rCols[4] = { RED, GOLD, LIME, PURPLE };
     for (int i = 0; i < 4; i++) {
-        rivals.push_back({ (i - 1.5f) * 3.5f, -12.0f - i * 14.0f, 40.0f + i * 2.2f, (i - 1.5f) * 3.8f, rCols[i] });
+        // Slightly slower rival base speeds
+        rivals.push_back({ (i - 1.5f) * 3.5f, -12.0f - i * 14.0f, 34.0f + i * 1.8f, (i - 1.5f) * 3.8f, rCols[i] });
     }
 
     for (int i = 1; i <= 18; i++) {
         float gz = -i * 26.0f;
         float cx = TrackCenterX(gz);
         bool boost = (i % 3 == 0);
-        gates.push_back({ gz, cx + (float)GetRandomValue(-5, 5), boost ? 3.2f : 4.2f, boost, false });
+        // Wider gates (4.4f for boost, 5.4f for normal) and slightly tighter center variance (-4 to 4)
+        gates.push_back({ gz, cx + (float)GetRandomValue(-4, 4), boost ? 4.4f : 5.4f, boost, false });
     }
 }
 
@@ -84,14 +86,15 @@ void UpdateFrame() {
 
         if ((IsKeyDown(KEY_SPACE) || IsKeyDown(KEY_LEFT_SHIFT)) && energy > 5.0f) {
             boostTimer = 0.15f;
-            energy = fmaxf(0.0f, energy - 38.0f * dt);
+            energy = fmaxf(0.0f, energy - 30.0f * dt); // Slower energy drain
         } else {
-            energy = fminf(100.0f, energy + 14.0f * dt);
+            energy = fminf(100.0f, energy + 20.0f * dt); // Faster energy recharge
         }
 
         if (boostTimer > 0.0f) boostTimer -= dt;
-        float baseSpd = 38.0f + fminf(45.0f, -distZ * 0.015f);
-        float targetSpd = (boostTimer > 0.0f) ? baseSpd * 1.48f : baseSpd;
+        // Slightly lower base speed and gentler acceleration over distance
+        float baseSpd = 32.0f + fminf(35.0f, -distZ * 0.010f);
+        float targetSpd = (boostTimer > 0.0f) ? baseSpd * 1.42f : baseSpd;
         speed = Lerp(speed, targetSpd, 8.0f * dt);
         cam.fovy = Lerp(cam.fovy, (boostTimer > 0.0f) ? 92.0f : 75.0f, 10.0f * dt);
 
@@ -109,7 +112,7 @@ void UpdateFrame() {
                 g.passed = true;
                 float diff = fabsf(shipX - g.holeX);
                 if (g.isBoost) {
-                    if (diff < g.width * 0.65f) {
+                    if (diff < g.width * 0.70f) { // Slightly more forgiving boost hit radius
                         boostTimer = 1.1f;
                         energy = fminf(100.0f, energy + 30.0f);
                         score += 250;
@@ -117,13 +120,13 @@ void UpdateFrame() {
                         SpawnSparks({ shipX, 0.8f, distZ }, (Color){ 0, 255, 204, 255 }, 16);
                     }
                 } else {
-                    if (diff < g.width * 0.55f) {
+                    if (diff < g.width * 0.62f) { // More forgiving normal gate hit radius
                         score += 100;
                         PlaySound(sfxPass);
                     } else {
                         shield--;
                         hitFlash = 0.85f;
-                        speed *= 0.65f;
+                        speed *= 0.75f; // Less punishing speed penalty on hit
                         PlaySound(sfxCrash);
                         SpawnSparks({ shipX, 1.0f, distZ }, RED, 20);
                         if (shield <= 0) crashed = true;
@@ -132,7 +135,7 @@ void UpdateFrame() {
             }
             if (g.z > distZ + 14.0f) {
                 g.z -= 18.0f * 26.0f;
-                g.holeX = TrackCenterX(g.z) + (float)GetRandomValue(-6, 6);
+                g.holeX = TrackCenterX(g.z) + (float)GetRandomValue(-5, 5);
                 g.passed = false;
             }
         }
@@ -146,22 +149,22 @@ void UpdateFrame() {
             rv.x = Lerp(rv.x, targetX, 4.5f * dt);
 
             float gap = distZ - rv.z;
-            float rubber = (gap > 45.0f) ? -6.0f : ((gap < -25.0f) ? 8.0f : 0.0f);
+            // Gentler rubber-banding so rivals don't slingshot past too aggressively
+            float rubber = (gap > 45.0f) ? -5.0f : ((gap < -25.0f) ? 5.0f : 0.0f);
             rv.z -= (rv.speed + rubber) * dt;
 
             if (rv.z < distZ) rank++;
 
             if (fabsf(rv.z - distZ) < 2.6f && fabsf(rv.x - shipX) < 1.8f) {
                 float pushDir = (shipX >= rv.x) ? 1.0f : -1.0f;
-                shipVX += pushDir * 18.0f;
+                shipVX += pushDir * 12.0f; // Reduced knockback force from 18.0f
                 rv.x -= pushDir * 0.8f;
                 PlaySound(sfxCrash);
                 SpawnSparks({ (shipX + rv.x) * 0.5f, 0.9f, distZ }, GOLD, 10);
             }
         }
     }
-
-    // Update 3D Sparks
+// Update 3D Sparks
     for (int i = (int)sparks.size() - 1; i >= 0; i--) {
         sparks[i].pos = Vector3Add(sparks[i].pos, Vector3Scale(sparks[i].vel, dt));
         sparks[i].vel.y -= 12.0f * dt;
@@ -188,7 +191,7 @@ void UpdateFrame() {
             DrawLine3D((Vector3){ x1 - 11.0f, 0.0f, z1 }, (Vector3){ x1 + 11.0f, 0.0f, z1 }, Fade(SKYBLUE, 0.25f));
         }
 
-        // Boost Strips & Laser Gates
+        // Boost Strips & Laser Gates (Automatically uses the wider g.width from Chunk 1)
         for (auto &g : gates) {
             if (g.isBoost) {
                 DrawCube((Vector3){ g.holeX, 0.08f, g.z }, g.width, 0.12f, 4.5f, Fade((Color){ 0, 255, 204, 255 }, 0.75f));
@@ -232,9 +235,9 @@ void UpdateFrame() {
 
     if (hitFlash > 0.0f) DrawRectangle(0, 0, 900, 520, Fade(RED, hitFlash * 0.4f));
 
-    // Top HUD
+    // Top HUD (Updated shield display from /3 to /5)
     DrawRectangle(0, 0, 900, 42, Fade(BLACK, 0.75f));
-    DrawText(TextFormat("POS: %d/5  |  SPEED: %d KM/H  |  SHIELDS: %d/3  |  SCORE: %d", rank, (int)(speed * 8.5f), shield, score), 16, 12, 16, SKYBLUE);
+    DrawText(TextFormat("POS: %d/5  |  SPEED: %d KM/H  |  SHIELDS: %d/5  |  SCORE: %d", rank, (int)(speed * 8.5f), shield, score), 16, 12, 16, SKYBLUE);
 
     DrawRectangle(710, 12, 170, 18, (Color){ 25, 30, 45, 255 });
     DrawRectangle(710, 12, (int)(170 * (energy / 100.0f)), 18, (Color){ 0, 255, 204, 255 });
