@@ -3,71 +3,78 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>KOBOWEB - v02 // NEAL.FUN EDITION</title>
+<title>NEAL.FUN // KOBOWEB - v02 EDITION</title>
 <style>
-  body { font-family: monospace; background: #fff; color: #000; margin: 10px; line-height: 1.4; }
-  .box { border: 2px solid #000; padding: 10px; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; }
-  .box a { color: #000; font-weight: bold; }
-  .ui-btn { font-family: monospace; font-size: 12px; font-weight: bold; background: #fff; color: #000; border: 2px solid #000; padding: 5px 8px; cursor: pointer; }
-  .cartridge-link { display: block; text-decoration: none; color: #000; margin-bottom: 18px; }
-
-  /* CARTRIDGE STYLE #3: SNES / SUPER FAMICOM COLLECTOR SHELL (SFC-03) */
-  .cartridge-sfc {
-    position: relative;
+  body {
+    font-family: monospace;
+    background: #fff;
+    color: #000;
+    margin: 10px;
+    line-height: 1.4;
+  }
+  .box {
     border: 2px solid #000;
-    border-left: 5px solid #000;
-    border-right: 5px solid #000;
-    border-bottom: 6px solid #000;
-    border-radius: 14px 14px 4px 4px;
-    background: #f4f4f4;
-    padding: 26px 18px 16px 18px;
+    padding: 10px;
+    margin-bottom: 16px;
+  }
+  .box a {
+    color: #000;
+    font-weight: bold;
+  }
+  .cartridge-link {
+    display: block;
+    text-decoration: none;
+    color: #000;
+    margin-bottom: 18px;
   }
 
-  .cartridge-link:active .cartridge-sfc {
-    background: #dcdcdc;
-    border-bottom-width: 2px;
+  /* CARTRIDGE STYLE #3: BEVELED N64 / ARCADE COLLECTOR SHELL (N64-03) */
+  .cartridge-n64 {
+    position: relative;
+    border: 2.5px solid #000;
+    border-left: 6px solid #000;
+    border-right: 6px solid #000;
+    border-bottom: 7px solid #000;
+    border-radius: 18px 18px 4px 4px;
+    background: #e8e8e8;
+    padding: 28px 20px 18px 20px;
+  }
+
+  .cartridge-link:active .cartridge-n64 {
+    background: #d0d0d0;
+    border-bottom-width: 3px;
     margin-top: 4px;
   }
 
-  /* Twin Side Locking Slots */
-  .sfc-vent-l, .sfc-vent-r {
-    position: absolute;
-    top: 18px;
-    width: 6px;
-    height: 36px;
-    background: #000;
-  }
-  .sfc-vent-l { left: 4px; }
-  .sfc-vent-r { right: 4px; }
-
-  /* Curved Top Molded Brand Plate */
-  .cartridge-sfc::before {
-    content: "NEAL.FUN-PAK // SFC-03";
+  /* Top Molded Arch Nameplate */
+  .cartridge-n64::before {
+    content: "▼  NEAL.FUN-PAK // N64-03  ▼";
     position: absolute;
     top: 4px;
-    left: 28px;
-    right: 28px;
-    height: 14px;
-    line-height: 14px;
+    left: 26px;
+    right: 26px;
+    height: 15px;
+    line-height: 15px;
     font-size: 9px;
     font-weight: bold;
     letter-spacing: 1.5px;
     text-align: center;
     background: #000;
     color: #fff;
-    border-radius: 8px 8px 2px 2px;
+    border-radius: 10px 10px 2px 2px;
   }
 
-  /* Bottom Gold-Edge Connector Pins */
-  .cartridge-sfc::after {
-    content: "|| || || || || || || || || || ||";
+  /* Bottom Recessed Edge Connector + Screws */
+  .cartridge-n64::after {
+    content: "⊕  | | | | | | | | | | | | | | | |  ⊕";
     position: absolute;
     bottom: 0;
-    left: 20px;
-    right: 20px;
-    height: 8px;
-    line-height: 7px;
+    left: 16px;
+    right: 16px;
+    height: 10px;
+    line-height: 9px;
     font-size: 8px;
+    font-weight: bold;
     text-align: center;
     background: #fff;
     border-top: 2px solid #000;
@@ -75,11 +82,26 @@
     border-right: 2px solid #000;
   }
 
-  /* Recessed Collector Label */
+  /* Side Molded Grip Ribs */
+  .grip-l, .grip-r {
+    position: absolute;
+    top: 24px;
+    width: 8px;
+    font-size: 8px;
+    line-height: 7px;
+    font-weight: bold;
+    text-align: center;
+    color: #000;
+  }
+  .grip-l { left: 4px; }
+  .grip-r { right: 4px; }
+
+  /* Recessed Sticker Label with Thick Top Spine */
   .cart-label {
     border: 2px solid #000;
-    border-radius: 6px;
-    padding: 9px;
+    border-top: 5px solid #000;
+    border-radius: 4px;
+    padding: 10px;
     background: #fff;
     overflow: hidden;
   }
@@ -109,63 +131,18 @@
     border-top: 1px dashed #000;
     font-size: 12px;
   }
-
-  /* --- BETTER UI MODE (SYNCED WITH GAMES) --- */
-  body.better-ui {
-    font-family: sans-serif;
-    max-width: 600px;
-    margin: 14px auto;
-    background: #f4f6f9;
-    color: #111827;
-  }
-  body.better-ui .box {
-    border-radius: 8px;
-    border-color: #2563eb;
-    background: #fff;
-  }
-  body.better-ui .ui-btn {
-    font-family: sans-serif;
-    border-radius: 6px;
-    border-color: #2563eb;
-    background: #eff6ff;
-    color: #1e40af;
-  }
-  body.better-ui .cartridge-sfc {
-    border-color: #2563eb;
-    background: #e0e7ff;
-  }
-  body.better-ui .cartridge-sfc::before {
-    background: #2563eb;
-  }
-  body.better-ui .sfc-vent-l, body.better-ui .sfc-vent-r {
-    background: #1d4ed8;
-  }
-  body.better-ui .cart-label {
-    border-color: #2563eb;
-  }
-  body.better-ui .game-tag {
-    background: #2563eb;
-    border-radius: 4px;
-  }
-  body.better-ui .game-title {
-    color: #1e3a8a;
-  }
 </style>
 </head>
 <body>
 
 <div class="box">
-  <div>
-    <strong>[NEAL.FUN // KOBO EDITION]</strong><br>
-    <a href="index.html">&lt; Home</a> | <a href="games.html">&lt; All Games</a>
-  </div>
-  <button type="button" class="ui-btn" id="ui-toggle-btn" onclick="toggleBetterUI()">Better UI: OFF</button>
+  <strong>[CARTRIDGE RACK: NEAL.FUN]</strong> | <a href="games.html">&lt; Back to Game Cartridge Rack</a>
 </div>
 
 <a href="password-game.html" class="cartridge-link">
-  <div class="cartridge-sfc">
-    <div class="sfc-vent-l"></div>
-    <div class="sfc-vent-r"></div>
+  <div class="cartridge-n64">
+    <div class="grip-l">≡<br>≡<br>≡<br>≡</div>
+    <div class="grip-r">≡<br>≡<br>≡<br>≡</div>
     <div class="cart-label">
       <span class="game-tag">NEAL 01</span>
       <span class="game-title">THE PASSWORD GAME</span>
@@ -175,32 +152,17 @@
 </a>
 
 <a href="infinite-craft.html" class="cartridge-link">
-  <div class="cartridge-sfc">
-    <div class="sfc-vent-l"></div>
-    <div class="sfc-vent-r"></div>
+  <div class="cartridge-n64">
+    <div class="grip-l">≡<br>≡<br>≡<br>≡</div>
+    <div class="grip-r">≡<br>≡<br>≡<br>≡</div>
     <div class="cart-label">
       <span class="game-tag">NEAL 02</span>
       <span class="game-title">INFINITE CRAFT</span>
-      <div class="cart-desc">Combine elements infinitely with Pollinations AI &amp; global First Discoveries.</div>
+      <div class="cart-desc">Combine elements infinitely with global First Discoveries.</div>
     </div>
   </div>
 </a>
 
-<script>
-  var UI_KEY = "kobo_pw_better_ui";
-  try {
-    if (localStorage.getItem(UI_KEY) === "1") {
-      document.body.className = "better-ui";
-      document.getElementById("ui-toggle-btn").innerText = "Better UI: ON";
-    }
-  } catch (e) {}
 
-  function toggleBetterUI() {
-    var on = document.body.className === "better-ui";
-    document.body.className = on ? "" : "better-ui";
-    document.getElementById("ui-toggle-btn").innerText = "Better UI: " + (on ? "OFF" : "ON");
-    try { localStorage.setItem(UI_KEY, on ? "0" : "1"); } catch (e) {}
-  }
-</script>
 </body>
 </html>
