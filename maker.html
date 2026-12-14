@@ -60,7 +60,8 @@
     <input type="text" id="ai-prompt" class="terminal-input" placeholder="e.g. A space station diary with ASCII art">
     <div class="btn-row">
       <button type="button" class="dark" onclick="generateWithAI()">ASK AI TO BUILD IT</button>
-      <button type="button" onclick="loadStarterTemplate()">USE STARTER TEMPLATE</button>
+      <button type="button" onclick="continueAICode()">CODE CUT OFF? CLICK TO CONTINUE</button>
+      <button type="button" onclick="loadStarterTemplate()">STARTER TEMPLATE</button>
     </div>
 
     <div class="terminal-line">&gt; OPTION B — EDIT YOUR HTML CODE DIRECTLY:</div>
@@ -178,9 +179,9 @@ function makeUrl(proto, sub, root, path) {
 function generateWithAI() {
   var idea = document.getElementById("ai-prompt").value.trim();
   if (!idea) { setStatus("! Type what kind of page you want in Option A first!"); return; }
-  setStatus("* Asking Pollinations AI to write your HTML code... please wait...");
+  setStatus("* Asking Pollinations AI to build your page... please wait...");
 
-  var sysPrompt = "Build a complete self-contained HTML5 document (with <!DOCTYPE html>, <style>, and <body>, but NO <script> tags) for a black-and-white Kobo e-reader screen. Use high-contrast #000 borders, #fff background, monospace font, and fun ASCII art. Topic: " + idea + ". Reply with ONLY raw HTML code, no markdown backticks.";
+  var sysPrompt = "Write a compact, complete HTML5 document (<!DOCTYPE html><html><head><title>" + idea + "</title></head><body>...</body></html>) for a black-and-white Kobo e-reader. DO NOT use a <style> tag—use short inline style='' attributes with #000 borders, #fff background, monospace font, and fun ASCII art so it stays under 800 characters and never cuts off. No <script> tags. Topic: " + idea + ". Reply with ONLY raw HTML.";
   var url = makeUrl("https", "text", "pollinations" + "." + "ai", "/" + encodeURIComponent(sysPrompt) + "?model=openai&seed=" + Math.floor(Math.random() * 99999));
 
   var xhr = new XMLHttpRequest();
@@ -191,14 +192,41 @@ function generateWithAI() {
         var code = xhr.responseText.replace(/```html/gi, "").replace(/```/g, "").trim();
         document.getElementById("code-box").value = sanitizeHTML(code);
         renderPreview();
-        setStatus("* AI finished! Edit the code if you want, then tap [2. PUBLISH PAGE].");
+        if (code.toLowerCase().indexOf("</html>") === -1) {
+          setStatus("! AI hit length limit—tap [CONTINUE CUT-OFF] to finish the rest!");
+        } else {
+          setStatus("* AI finished! Edit the code or tap [2. PUBLISH PAGE].");
+        }
       } else {
-        setStatus("! AI was busy—tap [ASK AI TO BUILD IT] again or try [USE STARTER TEMPLATE].");
+        setStatus("! AI was busy—tap [ASK AI TO BUILD IT] again.");
       }
     }
   };
   xhr.send();
 }
+
+function continueAICode() {
+  var current = document.getElementById("code-box").value;
+  if (!current.trim()) { setStatus("! Nothing in the code box to continue!"); return; }
+  setStatus("* Asking AI to finish the rest of the HTML...");
+
+  var tail = current.slice(-250);
+  var contPrompt = "Continue this cut-off HTML code starting from the exact next character until </html>. No markdown backticks, no explanations. Here is the end of the cut-off code:\n" + tail;
+  var url = makeUrl("https", "text", "pollinations" + "." + "ai", "/" + encodeURIComponent(contPrompt) + "?model=openai&seed=" + Math.floor(Math.random() * 99999));
+
+  var xhr = new XMLHttpRequest();
+  xhr.open("GET", url, true);
+  xhr.onreadystatechange = function() {
+    if (xhr.readyState === 4 && xhr.status === 200 && xhr.responseText) {
+      var more = xhr.responseText.replace(/```html/gi, "").replace(/```/g, "");
+      document.getElementById("code-box").value = sanitizeHTML(current + more);
+      renderPreview();
+      setStatus("* Continued! Check the preview or tap [CONTINUE CUT-OFF] again if needed.");
+    }
+  };
+  xhr.send();
+}
+
 function loadExistingPage() {
   var slug = document.getElementById("pg-slug").value.toLowerCase().replace(/[^a-z0-9_-]/g, "");
   var pin = document.getElementById("pg-pin").value.trim();
