@@ -29,34 +29,32 @@
   <div class="terminal-box">
     <div class="terminal-line">&gt; HOW THIS WORKS:</div>
     <div class="terminal-line">1. PICK A PAGE ID + PASSWORD PIN</div>
-    <div class="terminal-line">2. GENERATE WITH AI OR WRITE HTML</div>
+    <div class="terminal-line">2. GENERATE WITH AI OR EDIT HTML</div>
     <div class="terminal-line">3. TEST IN PREVIEW &amp; PUBLISH LIVE!</div>
   </div>
 
-  <!-- STEP 1: PAGE INFO -->
   <div class="suggestion-terminal">
     <div class="terminal-header">&gt; STEP 1: NAME YOUR PAGE &amp; SET A PIN</div>
     <div class="step-help">Choose a short ID for your page link and a PIN so nobody else can edit or overwrite it later.</div>
 
     <div class="terminal-line">&gt; PAGE ID (LETTERS/NUMBERS, NO SPACES):</div>
-    <input type="text" id="pg-slug" class="terminal-input" maxlength="20" placeholder="e.g. ID">
+    <input type="text" id="pg-slug" class="terminal-input" maxlength="20" placeholder="ID here">
 
     <div class="terminal-line">&gt; PAGE TITLE (SHOWN AT TOP OF YOUR SITE):</div>
-    <input type="text" id="pg-title" class="terminal-input" maxlength="40" placeholder="e.g. Website title">
+    <input type="text" id="pg-title" class="terminal-input" maxlength="40" placeholder="Title here">
 
     <div class="terminal-line">&gt; YOUR NICKNAME / HANDLE:</div>
-    <input type="text" id="pg-author" class="terminal-input" maxlength="16" placeholder="e.g. Username">
+    <input type="text" id="pg-author" class="terminal-input" maxlength="16" placeholder="Username here">
 
     <div class="terminal-line">&gt; SECRET EDIT PIN (REQUIRED TO SAVE OR EDIT):</div>
-    <input type="text" id="pg-pin" class="terminal-input" maxlength="12" placeholder="e.g. 1234">
+    <input type="text" id="pg-pin" class="terminal-input" maxlength="12" placeholder="1234">
 
     <button type="button" class="btn-terminal-submit" style="min-height:38px; font-size:12px; background:#fff; color:#000;" onclick="loadExistingPage()">ALREADY MADE A PAGE? LOAD IT TO EDIT</button>
   </div>
 
-  <!-- STEP 2: AI OR CODE -->
   <div class="suggestion-terminal">
     <div class="terminal-header">&gt; STEP 2: BUILD WITH AI OR WRITE HTML</div>
-    <div class="step-help">Describe what you want and let AI write the code, or write/edit your own HTML directly in the box below.</div>
+    <div class="step-help">Describe what you want and let AI write the code, load the starter template, or edit the HTML skeleton below.</div>
 
     <div class="terminal-line">&gt; OPTION A — DESCRIBE YOUR PAGE FOR AI:</div>
     <input type="text" id="ai-prompt" class="terminal-input" placeholder="e.g. A space station diary with ASCII art">
@@ -66,7 +64,7 @@
     </div>
 
     <div class="terminal-line">&gt; OPTION B — EDIT YOUR HTML CODE DIRECTLY:</div>
-    <textarea id="code-box" rows="9" class="terminal-input" style="font-size:12px;" placeholder="Your page's HTML code will appear here..."></textarea>
+    <textarea id="code-box" rows="11" class="terminal-input" style="font-size:12px;"></textarea>
 
     <div class="terminal-header">&gt; STEP 3: TEST &amp; PUBLISH TO KOBOWEB</div>
     <div class="step-help">Tap <strong>TEST PREVIEW</strong> to see how it looks on E-Ink, then tap <strong>PUBLISH PAGE</strong> to put it on the live directory!</div>
@@ -76,10 +74,10 @@
       <button type="button" class="dark" onclick="publishPage()">2. PUBLISH PAGE</button>
     </div>
 
-    <div id="status-msg">* Status: Waiting for you to build or generate a page!</div>
+    <div id="status-msg">* Status: HTML skeleton ready! Edit above, preview, or publish.</div>
 
     <div class="terminal-line">&gt; LIVE PREVIEW BOX:</div>
-    <div id="preview-frame"><em>Your webpage preview will show up inside this box...</em></div>
+    <div id="preview-frame"></div>
   </div>
 </div>
 <script>
@@ -98,24 +96,78 @@ function sanitizeHTML(raw) {
     .replace(/javascript:/gi, "");
 }
 
+function extractDocumentParts(rawHtml) {
+  var clean = sanitizeHTML(rawHtml);
+  var styles = "";
+  var styleMatches = clean.match(/<style[\s\S]*?>[\s\S]*?<\/style>/gi);
+  if (styleMatches) {
+    styles = styleMatches.join("\n").replace(/\bbody\s*\{/gi, "#user-canvas {");
+  }
+  var bodyMatch = clean.match(/<body[^>]*>([\s\S]*?)<\/body>/i);
+  var bodyContent = bodyMatch ? bodyMatch[1] : clean
+    .replace(/<!DOCTYPE[^>]*>/gi, "")
+    .replace(/<\/?(html|head|meta|title|body)[^>]*>/gi, "")
+    .replace(/<style[\s\S]*?>[\s\S]*?<\/style>/gi, "");
+
+  return styles + "<div id='user-canvas'>" + bodyContent + "</div>";
+}
+
+function loadSkeleton() {
+  document.getElementById("code-box").value =
+    "<!DOCTYPE html>\n" +
+    "<html lang=\"en\">\n" +
+    "<head>\n" +
+    "  <meta charset=\"UTF-8\">\n" +
+    "  <title>My Subpage</title>\n" +
+    "  <style>\n" +
+    "    body {\n" +
+    "      font-family: monospace;\n" +
+    "      background: #fff;\n" +
+    "      color: #000;\n" +
+    "    }\n" +
+    "  </style>\n" +
+    "</head>\n" +
+    "<body>\n" +
+    "  <h1>Hello Kobo!</h1>\n" +
+    "  <p>Write your HTML code here.</p>\n" +
+    "</body>\n" +
+    "</html>";
+  renderPreview();
+}
+
 function loadStarterTemplate() {
   var title = document.getElementById("pg-title").value || "MY KOBO SUBPAGE";
   var author = document.getElementById("pg-author").value || "PILOT";
   document.getElementById("code-box").value =
-    "<div style='border:3px solid #000; padding:12px; font-family:monospace;'>\n" +
-    "  <h2 style='margin-top:0; border-bottom:2px solid #000;'>" + title + "</h2>\n" +
-    "  <p>Welcome to my custom subpage on Koboweb v02!</p>\n" +
-    "  <pre style='border:1px dashed #000; padding:8px;'>  /\\_/\\\n ( o.o )  &lt; E-Ink Ready!\n  &gt; ^ &lt;</pre>\n" +
-    "  <p><strong>Created by:</strong> @" + author + "</p>\n" +
-    "</div>";
+    "<!DOCTYPE html>\n" +
+    "<html lang=\"en\">\n" +
+    "<head>\n" +
+    "  <meta charset=\"UTF-8\">\n" +
+    "  <title>" + title + "</title>\n" +
+    "  <style>\n" +
+    "    body { font-family: monospace; background: #fff; color: #000; }\n" +
+    "    .card { border: 3px solid #000; padding: 12px; }\n" +
+    "  </style>\n" +
+    "</head>\n" +
+    "<body>\n" +
+    "  <div class=\"card\">\n" +
+    "    <h2 style=\"margin-top:0; border-bottom:2px solid #000;\">" + title + "</h2>\n" +
+    "    <p>Welcome to my custom subpage on Koboweb v02!</p>\n" +
+    "    <pre style=\"border:1px dashed #000; padding:8px;\">  /\\_/\\\n ( o.o )  &lt; E-Ink Ready!\n  &gt; ^ &lt;</pre>\n" +
+    "    <p><strong>Created by:</strong> @" + author + "</p>\n" +
+    "  </div>\n" +
+    "</body>\n" +
+    "</html>";
   renderPreview();
-  setStatus("* Loaded starter template! Edit the text above or tap [2. PUBLISH PAGE].");
+  setStatus("* Loaded starter template! Edit above or tap [2. PUBLISH PAGE].");
 }
 
 function renderPreview() {
-  var clean = sanitizeHTML(document.getElementById("code-box").value);
-  document.getElementById("preview-frame").innerHTML = clean || "<em>Nothing to preview yet.</em>";
-  setStatus("* Preview updated! Check the box below.");
+  var raw = document.getElementById("code-box").value;
+  document.getElementById("preview-frame").innerHTML = raw.trim()
+    ? extractDocumentParts(raw)
+    : "<em>Nothing to preview yet.</em>";
+  setStatus("* Preview updated!");
 }
 
 function makeUrl(proto, sub, root, path) {
@@ -128,7 +180,7 @@ function generateWithAI() {
   if (!idea) { setStatus("! Type what kind of page you want in Option A first!"); return; }
   setStatus("* Asking Pollinations AI to write your HTML code... please wait...");
 
-  var sysPrompt = "Build a self-contained HTML snippet (no <html>, <head>, <body>, or <script> tags) for a black-and-white Kobo e-reader screen. Use inline CSS with high-contrast #000 borders, #fff background, monospace font, and fun ASCII art. Topic: " + idea + ". Reply with ONLY raw HTML code, no markdown backticks.";
+  var sysPrompt = "Build a complete self-contained HTML5 document (with <!DOCTYPE html>, <style>, and <body>, but NO <script> tags) for a black-and-white Kobo e-reader screen. Use high-contrast #000 borders, #fff background, monospace font, and fun ASCII art. Topic: " + idea + ". Reply with ONLY raw HTML code, no markdown backticks.";
   var url = makeUrl("https", "text", "pollinations" + "." + "ai", "/" + encodeURIComponent(sysPrompt) + "?model=openai&seed=" + Math.floor(Math.random() * 99999));
 
   var xhr = new XMLHttpRequest();
@@ -222,6 +274,8 @@ function publishPage() {
   };
   chk.send();
 }
+
+loadSkeleton();
 </script>
 </body>
 </html>
