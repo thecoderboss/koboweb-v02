@@ -17,7 +17,6 @@
 <body>
 
 <div class="cabinet-frame">
-  <!-- DIRECTORY VIEW -->
   <div id="browse-view">
     <div class="nav-header" style="display:flex; justify-content:space-between; align-items:center;">
       <a href="index.html" class="btn-back">&lt; Home</a>
@@ -39,7 +38,6 @@
     <div class="shoutout-list" id="sites-list"></div>
   </div>
 
-  <!-- SINGLE SUBPAGE VIEWER -->
   <div id="viewer-view" style="display:none;">
     <div class="nav-header" style="display:flex; justify-content:space-between; align-items:center;">
       <a href="sites.html" class="btn-back">&lt; All User Sites</a>
@@ -67,6 +65,26 @@ function getSlug() {
     if (pair[0] === "u") return decodeURIComponent(pair[1] || "").toLowerCase().replace(/[^a-z0-9_-]/g, "");
   }
   return "";
+}
+
+function extractDocumentParts(rawHtml) {
+  var clean = rawHtml
+    .replace(/<script[\s\S]*?>[\s\S]*?<\/script>/gi, "")
+    .replace(/<iframe[\s\S]*?>[\s\S]*?<\/iframe>/gi, "")
+    .replace(/\son\w+\s*=\s*["'][^"']*["']/gi, "")
+    .replace(/javascript:/gi, "");
+  var styles = "";
+  var styleMatches = clean.match(/<style[\s\S]*?>[\s\S]*?<\/style>/gi);
+  if (styleMatches) {
+    styles = styleMatches.join("\n").replace(/\bbody\s*\{/gi, "#user-canvas {");
+  }
+  var bodyMatch = clean.match(/<body[^>]*>([\s\S]*?)<\/body>/i);
+  var bodyContent = bodyMatch ? bodyMatch[1] : clean
+    .replace(/<!DOCTYPE[^>]*>/gi, "")
+    .replace(/<\/?(html|head|meta|title|body)[^>]*>/gi, "")
+    .replace(/<style[\s\S]*?>[\s\S]*?<\/style>/gi, "");
+
+  return styles + "<div id='user-canvas'>" + bodyContent + "</div>";
 }
 
 function renderCards(list) {
@@ -107,7 +125,6 @@ function filterSites() {
 function loadDirectory() {
   var base = SB_URL.replace(/\/+$/, "");
   var xhr = new XMLHttpRequest();
-  // Sort by most liked first, then most visited!
   xhr.open("GET", base + "/rest/v1/user_pages?select=slug,title,author,views,likes,updated_at&order=likes.desc,views.desc,updated_at.desc&limit=100", true);
   xhr.setRequestHeader("apikey", SB_KEY);
   xhr.setRequestHeader("Authorization", "Bearer " + SB_KEY);
@@ -172,14 +189,8 @@ function openSubpage(slug) {
       document.title = currentPageData.title + " // Koboweb v02";
       document.getElementById("page-meta").innerText = "> " + currentPageData.title.toUpperCase() + " (@" + currentPageData.author.toUpperCase() + ") <";
       updateStatsBar();
+      document.getElementById("user-content").innerHTML = extractDocumentParts(currentPageData.html_code || "");
 
-      var safeHtml = (currentPageData.html_code || "")
-        .replace(/<script[\s\S]*?>[\s\S]*?<\/script>/gi, "")
-        .replace(/<iframe[\s\S]*?>[\s\S]*?<\/iframe>/gi, "")
-        .replace(/\son\w+\s*=\s*["'][^"']*["']/gi, "");
-      document.getElementById("user-content").innerHTML = safeHtml;
-
-      // Increment view count in Supabase
       var vReq = new XMLHttpRequest();
       vReq.open("PATCH", base + "/rest/v1/user_pages?slug=eq." + encodeURIComponent(slug), true);
       vReq.setRequestHeader("apikey", SB_KEY);
