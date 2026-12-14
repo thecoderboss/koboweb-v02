@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>STAR-KOBO 3D // E-Ink Edition</title>
+<style>
+  body {
+    font-family: monospace;
+    background: #fff;
+    color: #000;
+    margin: 8px;
+    text-align: center;
+  }
+  .top-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border: 2px solid #000;
+    padding: 6px 8px;
+    margin-bottom: 6px;
+    font-size: 12px;
+    font-weight: bold;
+  }
+  .top-bar a { color: #000; }
+  canvas {
+    border: 3px solid #000;
+    background: #fff;
+    width: 100%;
+    max-width: 480px;
+    height: 240px;
+    display: block;
+    margin: 0 auto 6px auto;
+  }
+  .hud-strip {
+    display: flex;
+    justify-content: space-between;
+    border: 2px solid #000;
+    padding: 5px 8px;
+    max-width: 464px;
+    margin: 0 auto 6px auto;
+    font-size: 12px;
+    font-weight: bold;
+    background: #eee;
+  }
+  .controls-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 5px;
+    max-width: 480px;
+    margin: 0 auto 8px auto;
+  }
+  .btn {
+    font-family: monospace;
+    font-size: 13px;
+    font-weight: bold;
+    background: #fff;
+    color: #000;
+    border: 2px solid #000;
+    padding: 12px 4px;
+    cursor: pointer;
+  }
+  .btn:active, .btn-fire:active {
+    background: #000;
+    color: #fff;
+  }
+  .btn-fire {
+    font-family: monospace;
+    font-size: 14px;
+    font-weight: bold;
+    background: #000;
+    color: #fff;
+    border: 2px solid #000;
+    padding: 12px 4px;
+    cursor: pointer;
+  }
+  .sub-bar {
+    max-width: 480px;
+    margin: 0 auto;
+    display: flex;
+    gap: 5px;
+  }
+  .sub-bar button {
+    flex: 1;
+    padding: 6px;
+    font-size: 11px;
+  }
+  #lb-box {
+    max-width: 464px;
+    margin: 8px auto;
+    border: 2px solid #000;
+    padding: 8px;
+    text-align: left;
+    font-size: 11px;
+    display: none;
+  }
+</style>
+</head>
+<body>
+
+<div class="top-bar">
+  <span>[CARTRIDGE: STAR-KOBO 3D]</span>
+  <a href="games.html">&lt; Back to Game Cartridge Rack</a>
+</div>
+
+<canvas id="view3d" width="320" height="180"></canvas>
+
+<div class="hud-strip">
+  <span id="hud-score">KILLS: 0</span>
+  <span id="hud-hull">HULL: 100%</span>
+  <span id="hud-wave">WAVE: 1</span>
+</div>
+
+<div class="controls-grid">
+  <button type="button" class="btn" onclick="act('rollL')">↺ ROLL L</button>
+  <button type="button" class="btn" onclick="act('up')">▲ PITCH UP</button>
+  <button type="button" class="btn" onclick="act('rollR')">↻ ROLL R</button>
+
+  <button type="button" class="btn" onclick="act('left')">◄ TURN L</button>
+  <button type="button" class="btn-fire" onclick="act('fire')">★ FIRE ★</button>
+  <button type="button" class="btn" onclick="act('right')">TURN R ►</button>
+
+  <button type="button" class="btn" onclick="act('boost')">⚡ BOOST</button>
+  <button type="button" class="btn" onclick="act('down')">▼ PITCH DN</button>
+  <button type="button" class="btn" onclick="act('wait')">● STEP</button>
+</div>
+
+<div class="sub-bar">
+  <button type="button" class="btn" id="mode-btn" onclick="toggleAuto()">MODE: E-INK STEP</button>
+  <button type="button" class="btn" onclick="loadScores()">TOP PILOTS</button>
+  <button type="button" class="btn" onclick="resetSim()">RESTART</button>
+</div>
+
+<div id="lb-box"></div>
+<script>
+var SB_URL = "https" + ":" + "/" + "/" + "hzcnqfzyehoctkviyfwf" + ".supabase" + "." + "co";
+var SB_KEY = "sb_publishable_mEl59NFDbz1V7YS_kO_OTw_4PnkhrNT";
+
+var cv = document.getElementById("view3d");
+var ctx = cv.getContext("2d");
+var W = 320, H = 180, FOV = 180;
+
+var kills = 0, hull = 100, wave = 1, laserTicks = 0, autoMode = false, autoTimer = null;
+var enemies = [], stars = [], gameOver = false;
+
+// 3D Wireframe Fighter Mesh (Vertices + Edge pairs)
+var SHIP_VERTS = [,    // 0: Nose
+  [-10, 2, -8],  // 1: Left wingtip
+  [10, 2, -8],   // 2: Right wingtip
+  [0, -5, -8],   // 3: Top dorsal fin
+  [0, 3, -6]     // 4: Bottom belly
+];
+var SHIP_EDGES = [, [0,2], [0,3], [0,4],
+, [2,3], [1,4], [2,4], [1,2]
+];
+
+function initStars() {
+  stars = [];
+  for (var i = 0; i < 36; i++) {
+    stars.push({
+      x: (Math.random() - 0.5) * 400,
+      y: (Math.random() - 0.5) * 400,
+      z: Math.random() * 300 + 20
+    });
+  }
+}
+
+function spawnWave() {
+  enemies = [];
+  var count = Math.min(2 + wave, 6);
+  for (var i = 0; i < count; i++) {
+    enemies.push({
+      x: (Math.random() - 0.5) * 140,
+      y: (Math.random() - 0.5) * 90,
+      z: 140 + i * 45,
+      rot: Math.random() * 6.28,
+      hp: 1 + Math.floor(wave / 3)
+    });
+  }
+}
+
+function rotatePoint(p, rx, ry, rz) {
+  var x = p[0], y = p[1], z = p[2];
+  // Pitch (X)
+  var y1 = y * Math.cos(rx) - z * Math.sin(rx);
+  var z1 = y * Math.sin(rx) + z * Math.cos(rx);
+  // Yaw (Y)
+  var x2 = x * Math.cos(ry) + z1 * Math.sin(ry);
+  var z2 = -x * Math.sin(ry) + z1 * Math.cos(ry);
+  // Roll (Z)
+  var x3 = x2 * Math.cos(rz) - y1 * Math.sin(rz);
+  var y3 = x2 * Math.sin(rz) + y1 * Math.cos(rz);
+  return [x3, y3, z2];
+}
+
+function project(x, y, z) {
+  if (z <= 2) return null;
+  var scale = FOV / z;
+  return {
+    x: (W / 2) + x * scale,
+    y: (H / 2) + y * scale,
+    scale: scale
+  };
+}
+
+function transformWorld(dx, dy, dz) {
+  // Rotate world around player camera
+  var p = rotatePoint([dx, dy, dz], 0, 0, 0);
+  return p;
+}
+function act(cmd) {
+  if (gameOver) { resetSim(); return; }
+  var turn = 0.16, roll = 0.22, speed = 12;
+  if (cmd === "boost") speed = 28;
+  if (cmd === "fire") laserTicks = 2;
+
+  // Apply 3D camera pitch/yaw/roll to all stars & enemies
+  var rx = (cmd === "up") ? turn : (cmd === "down" ? -turn : 0);
+  var ry = (cmd === "left") ? turn : (cmd === "right" ? -turn : 0);
+  var rz = (cmd === "rollL") ? roll : (cmd === "rollR" ? -roll : 0);
+
+  for (var s = 0; s < stars.length; s++) {
+    var sp = rotatePoint([stars[s].x, stars[s].y, stars[s].z - speed], rx, ry, rz);
+    stars[s].x = sp[0]; stars[s].y = sp[1]; stars[s].z = sp[2];
+    if (stars[s].z < 5) {
+      stars[s].x = (Math.random() - 0.5) * 400;
+      stars[s].y = (Math.random() - 0.5) * 400;
+      stars[s].z = 280;
+    }
+  }
+
+  for (var i = enemies.length - 1; i >= 0; i--) {
+    var e = enemies[i];
+    e.rot += 0.15;
+    // Enemy steers toward player's flight path
+    e.x *= 0.94;
+    e.y *= 0.94;
+    var ep = rotatePoint([e.x, e.y, e.z - speed], rx, ry, rz);
+    e.x = ep[0]; e.y = ep[1]; e.z = ep[2];
+
+    // Check 3D laser hit inside central reticle cone
+    if (cmd === "fire" && e.z > 10 && e.z < 220 && Math.abs(e.x) < 18 && Math.abs(e.y) < 15) {
+      e.hp--;
+      if (e.hp <= 0) {
+        kills++;
+        enemies.splice(i, 1);
+        continue;
+      }
+    }
+
+    // Enemy fly-by attack if it reaches cockpit
+    if (e.z <= 10) {
+      hull -= 15;
+      enemies.splice(i, 1);
+      if (hull <= 0) {
+        hull = 0;
+        gameOver = true;
+        submitScore();
+      }
+    }
+  }
+
+  if (enemies.length === 0 && !gameOver) {
+    wave++;
+    hull = Math.min(100, hull + 10);
+    spawnWave();
+  }
+
+  render3D();
+}
+
+function render3D() {
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = "#000";
+  ctx.fillStyle = "#000";
+
+  // 1. Draw 3D Starfield
+  for (var s = 0; s < stars.length; s++) {
+    var pt = project(stars[s].x, stars[s].y, stars[s].z);
+    if (pt && pt.x >= 0 && pt.x <= W && pt.y >= 0 && pt.y <= H) {
+      var sz = stars[s].z < 100 ? 2 : 1;
+      ctx.fillRect(pt.x, pt.y, sz, sz);
+    }
+  }
+
+  // 2. Draw 3D Wireframe Enemy Ships
+  ctx.lineWidth = 1.5;
+  for (var i = 0; i < enemies.length; i++) {
+    var e = enemies[i];
+    var projVerts = [];
+    for (var v = 0; v < SHIP_VERTS.length; v++) {
+      var rv = rotatePoint(SHIP_VERTS[v], 0.2, e.rot, Math.sin(e.rot) * 0.4);
+      projVerts.push(project(e.x + rv[0], e.y + rv[1], e.z + rv[2]));
+    }
+    ctx.beginPath();
+    for (var ed = 0; ed < SHIP_EDGES.length; ed++) {
+      var p1 = projVerts[SHIP_EDGES[ed][0]];
+      var p2 = projVerts[SHIP_EDGES[ed][1]];
+      if (p1 && p2) {
+        ctx.moveTo(p1.x, p1.y);
+        ctx.lineTo(p2.x, p2.y);
+      }
+    }
+    ctx.stroke();
+  }
+
+  // 3. Draw Twin Cockpit Lasers if Firing
+  if (laserTicks > 0) {
+    laserTicks--;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(20, H); ctx.lineTo(W / 2 - 4, H / 2);
+    ctx.moveTo(W - 20, H); ctx.lineTo(W / 2 + 4, H / 2);
+    ctx.stroke();
+  }
+
+  // 4. Draw Cockpit Crosshair & Artificial Horizon
+  ctx.lineWidth = 1;
+  ctx.strokeRect(W / 2 - 14, H / 2 - 11, 28, 22);
+  ctx.beginPath();
+  ctx.moveTo(W / 2 - 22, H / 2); ctx.lineTo(W / 2 - 14, H / 2);
+  ctx.moveTo(W / 2 + 14, H / 2); ctx.lineTo(W / 2 + 22, H / 2);
+  ctx.stroke();
+
+  if (gameOver) {
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(60, 60, 200, 60);
+    ctx.strokeRect(60, 60, 200, 60);
+    ctx.fillStyle = "#000";
+    ctx.font = "bold 14px monospace";
+    ctx.fillText("HULL BREACHED // KILLS: " + kills, 72, 86);
+    ctx.fillText("TAP ANY BUTTON TO RELAUNCH", 68, 106);
+  }
+
+  document.getElementById("hud-score").innerText = "KILLS: " + kills;
+  document.getElementById("hud-hull").innerText = "HULL: " + hull + "%";
+  document.getElementById("hud-wave").innerText = "WAVE: " + wave;
+}
+
+function toggleAuto() {
+  autoMode = !autoMode;
+  document.getElementById("mode-btn").innerText = autoMode ? "MODE: LIVE 4FPS" : "MODE: E-INK STEP";
+  if (autoMode) {
+    autoTimer = setInterval(function() { act("wait"); }, 250);
+  } else {
+    clearInterval(autoTimer);
+  }
+}
+
+function submitScore() {
+  if (kills <= 0) return;
+  try {
+    var pilot = (localStorage.getItem("kobo_alchemy_pilot") || "PILOT").replace(/[^a-zA-Z0-9_-]/g, "") || "PILOT";
+    var base = SB_URL.replace(/\/+$/, "");
+    var xhr = new XMLHttpRequest();
+    xhr.open("POST", base + "/rest/v1/alchemy_discoveries", true);
+    xhr.setRequestHeader("apikey", SB_KEY);
+    xhr.setRequestHeader("Authorization", "Bearer " + SB_KEY);
+    xhr.setRequestHeader("Content-Type", "application/json");
+    xhr.send(JSON.stringify({
+      recipe: "starkobo3d_" + Date.now(),
+      result: kills + " KILLS (WAVE " + wave + ")",
+      emoji: "[3D]",
+      discoverer: pilot
+    }));
+  } catch (e) {}
+}
+
+function loadScores() {
+  var lb = document.getElementById("lb-box");
+  lb.style.display = "block";
+  lb.innerHTML = "Loading 3D Squadron Aces...";
+  var base = SB_URL.replace(/\/+$/, "");
+  var xhr = new XMLHttpRequest();
+  xhr.open("GET", base + "/rest/v1/alchemy_discoveries?emoji=eq.%5B3D%5D&select=*&order=created_at.desc&limit=6", true);
+  xhr.setRequestHeader("apikey", SB_KEY);
+  xhr.setRequestHeader("Authorization", "Bearer " + SB_KEY);
+  xhr.onreadystatechange = function() {
+    if (xhr.readyState === 4 && xhr.status === 200) {
+      var rows = JSON.parse(xhr.responseText);
+      var h = "<strong>STAR-KOBO 3D // RECENT FLIGHT LOGS:</strong><br>";
+      for (var i = 0; i < rows.length; i++) {
+        h += "&gt; <strong>" + rows[i].discoverer + "</strong>: " + rows[i].result + "<br>";
+      }
+      lb.innerHTML = rows.length ? h : "No flights logged yet—blast some ships!";
+    }
+  };
+  xhr.send();
+}
+
+function resetSim() {
+  kills = 0; hull = 100; wave = 1; gameOver = false;
+  initStars(); spawnWave(); render3D();
+}
+
+initStars();
+spawnWave();
+render3D();
+</script>
+</body>
+</html>
