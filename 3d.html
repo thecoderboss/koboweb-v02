@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KOBOWEB - v02 // 3D ENGINE RACK</title>
+<style>
+  body {
+    font-family: monospace;
+    background: #fff;
+    color: #000;
+    margin: 10px;
+    line-height: 1.4;
+  }
+  .box {
+    border: 2px solid #000;
+    padding: 10px;
+    margin-bottom: 16px;
+  }
+  .box a {
+    color: #000;
+    font-weight: bold;
+  }
+  .cartridge-link {
+    display: block;
+    text-decoration: none;
+    color: #000;
+    margin-bottom: 20px;
+  }
+
+  /* CARTRIDGE STYLE #4: 3D EXPANSION PAK / GENESIS SHELL (GEN-04) */
+  .cartridge-3d {
+    position: relative;
+    border: 3px solid #000;
+    border-right: 7px solid #000;
+    border-bottom: 8px solid #000;
+    border-radius: 22px 22px 3px 3px;
+    background: #dcdcdc;
+    padding: 30px 18px 18px 18px;
+  }
+
+  .cartridge-link:active .cartridge-3d {
+    background: #c0c0c0;
+    border-right-width: 3px;
+    border-bottom-width: 3px;
+    margin-top: 5px;
+    margin-left: 4px;
+  }
+
+  /* Top Molded 3D Expansion Dome */
+  .cartridge-3d::before {
+    content: "◈ KOBO 3D-PAK // GEN-04 ◈";
+    position: absolute;
+    top: 4px;
+    left: 24px;
+    right: 24px;
+    height: 16px;
+    line-height: 16px;
+    font-size: 9px;
+    font-weight: bold;
+    letter-spacing: 1.5px;
+    text-align: center;
+    background: #000;
+    color: #fff;
+    border-radius: 12px 12px 0 0;
+  }
+
+  /* Bottom Heavy-Duty Gold Edge Pins */
+  .cartridge-3d::after {
+    content: "▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓";
+    position: absolute;
+    bottom: 0;
+    left: 22px;
+    right: 22px;
+    height: 9px;
+    line-height: 8px;
+    font-size: 8px;
+    letter-spacing: 1px;
+    text-align: center;
+    background: #fff;
+    border-top: 2px solid #000;
+    border-left: 2px solid #000;
+    border-right: 2px solid #000;
+    overflow: hidden;
+  }
+
+  /* Side Locking Notch & Expansion Vents */
+  .side-lock {
+    position: absolute;
+    top: 28px;
+    left: -3px;
+    width: 7px;
+    height: 18px;
+    background: #fff;
+    border-top: 2.5px solid #000;
+    border-right: 2.5px solid #000;
+    border-bottom: 2.5px solid #000;
+  }
+  .vent-r {
+    position: absolute;
+    top: 26px;
+    right: 5px;
+    font-size: 8px;
+    line-height: 7px;
+    font-weight: bold;
+  }
+
+  /* Recessed Sticker Label with Double Border */
+  .cart-label {
+    border: 2px solid #000;
+    outline: 1.5px solid #000;
+    outline-offset: -4px;
+    padding: 12px 10px;
+    background: #fff;
+    overflow: hidden;
+  }
+
+  .game-tag {
+    background: #000;
+    color: #fff;
+    padding: 3px 7px;
+    font-size: 11px;
+    font-weight: bold;
+    display: inline-block;
+    letter-spacing: 0.5px;
+  }
+
+  .game-title {
+    float: right;
+    font-size: 14px;
+    font-weight: bold;
+    text-decoration: underline;
+    padding-top: 2px;
+  }
+
+  .cart-desc {
+    clear: both;
+    margin-top: 8px;
+    padding-top: 6px;
+    border-top: 1px dashed #000;
+    font-size: 12px;
+  }
+</style>
+</head>
+<body>
+
+<div class="box">
+  <strong>[CARTRIDGE RACK: 3D ENGINE]</strong> | <a href="games.html">&lt; Back to Main Game Cartridge Rack</a>
+</div>
+
+<a href="minecraft.html" class="cartridge-link">
+  <div class="cartridge-3d">
+    <div class="side-lock"></div>
+    <div class="vent-r">|||</div>
+    <div class="cart-label">
+      <span class="game-tag">3D-01</span>
+      <span class="game-title">KOBOCRAFT (MINECRAFT 3D)</span>
+      <div class="cart-desc">First-person 3D voxel engine with Survival, Crafting, Creepers &amp; Kobo Realms!</div>
+    </div>
+  </div>
+</a>
+
+</body>
+</html>
