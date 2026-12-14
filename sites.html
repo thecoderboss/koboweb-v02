@@ -5,11 +5,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Koboweb - v02 // User Subpages</title>
   <link rel="stylesheet" href="style.css">
+  <style>
+    .search-row { display: flex; gap: 6px; }
+    .search-row input { flex: 1; margin-bottom: 0; }
+    .search-row button { padding: 8px 12px; font-family: monospace; font-weight: bold; font-size: 13px; border: 2px solid #000; background: #000; color: #fff; cursor: pointer; }
+    .like-bar { display: flex; justify-content: space-between; align-items: center; border: 2px solid #000; padding: 6px 10px; margin: 8px 0; background: #eee; font-size: 12px; font-weight: bold; }
+    .like-btn { font-family: monospace; font-weight: bold; font-size: 12px; border: 2px solid #000; background: #fff; color: #000; padding: 5px 10px; cursor: pointer; }
+    .like-btn.liked { background: #000; color: #fff; }
+  </style>
 </head>
 <body>
 
 <div class="cabinet-frame">
-  <!-- DIRECTORY VIEW (Shown when browsing/searching sites) -->
+  <!-- DIRECTORY VIEW -->
   <div id="browse-view">
     <div class="nav-header" style="display:flex; justify-content:space-between; align-items:center;">
       <a href="index.html" class="btn-back">&lt; Home</a>
@@ -21,14 +29,17 @@
 
     <div class="suggestion-terminal" style="margin-top:12px;">
       <div class="terminal-header">&gt; SEARCH &amp; FILTER SITES</div>
-      <input type="text" id="search-in" class="terminal-input" style="margin-bottom:0;" onkeyup="filterSites()" placeholder="Search by page title, ID, or @author...">
+      <div class="search-row">
+        <input type="text" id="search-in" class="terminal-input" onkeyup="filterSites()" placeholder="Title, ID, or @author...">
+        <button type="button" onclick="filterSites()">SEARCH</button>
+      </div>
     </div>
 
     <div id="count-lbl" class="insert-label">LOADING SUBPAGES...</div>
     <div class="shoutout-list" id="sites-list"></div>
   </div>
 
-  <!-- SINGLE SUBPAGE VIEWER (Shown when ?u=slug is in the URL) -->
+  <!-- SINGLE SUBPAGE VIEWER -->
   <div id="viewer-view" style="display:none;">
     <div class="nav-header" style="display:flex; justify-content:space-between; align-items:center;">
       <a href="sites.html" class="btn-back">&lt; All User Sites</a>
@@ -36,6 +47,10 @@
     </div>
 
     <div id="page-meta" class="system-badge">&gt; LOADING SUBPAGE... &lt;</div>
+    <div class="like-bar">
+      <span id="stats-lbl">VIEWS: 0 | LIKES: 0</span>
+      <button type="button" id="like-btn" class="like-btn" onclick="likeSubpage()">♥ LIKE PAGE</button>
+    </div>
     <div id="user-content" style="text-align:left; margin-top:10px;"></div>
   </div>
 </div>
@@ -43,6 +58,7 @@
 var SB_URL = "https" + ":" + "/" + "/" + "hzcnqfzyehoctkviyfwf" + ".supabase" + "." + "co";
 var SB_KEY = "sb_publishable_mEl59NFDbz1V7YS_kO_OTw_4PnkhrNT";
 var allSites = [];
+var currentPageData = null;
 
 function getSlug() {
   var q = window.location.search.substring(1).split("&");
@@ -55,7 +71,7 @@ function getSlug() {
 
 function renderCards(list) {
   var box = document.getElementById("sites-list");
-  document.getElementById("count-lbl").innerText = "--- SHOWING " + list.length + " SUBPAGE(S) ---";
+  document.getElementById("count-lbl").innerText = "--- TOP " + list.length + " SUBPAGE(S) ---";
   if (list.length === 0) {
     box.innerHTML = "<div class='terminal-box'>No matching subpages found. Tap <strong>+ Create a Site</strong> to make one!</div>";
     return;
@@ -63,9 +79,10 @@ function renderCards(list) {
   var h = "";
   for (var i = 0; i < list.length; i++) {
     var s = list[i];
+    var v = s.views || 0, l = s.likes || 0;
     h += "<a href='sites.html?u=" + encodeURIComponent(s.slug) + "' class='shoutout-link'>" +
          "<div class='shoutout-card'>" +
-         "<div class='shoutout-header'><span class='game-tag'>USER SITE</span><span class='shoutout-handle'>@" + s.author + "</span></div>" +
+         "<div class='shoutout-header'><span class='game-tag'>♥ " + l + " | VISITS: " + v + "</span><span class='shoutout-handle'>@" + s.author + "</span></div>" +
          "<div class='shoutout-body'><div class='shoutout-name'>" + s.title + "</div>" +
          "<div class='shoutout-note'>ID: /" + s.slug + " — Tap to open subpage</div></div></div></a>";
   }
@@ -90,7 +107,8 @@ function filterSites() {
 function loadDirectory() {
   var base = SB_URL.replace(/\/+$/, "");
   var xhr = new XMLHttpRequest();
-  xhr.open("GET", base + "/rest/v1/user_pages?select=slug,title,author,updated_at&order=updated_at.desc&limit=100", true);
+  // Sort by most liked first, then most visited!
+  xhr.open("GET", base + "/rest/v1/user_pages?select=slug,title,author,views,likes,updated_at&order=likes.desc,views.desc,updated_at.desc&limit=100", true);
   xhr.setRequestHeader("apikey", SB_KEY);
   xhr.setRequestHeader("Authorization", "Bearer " + SB_KEY);
   xhr.onreadystatechange = function() {
@@ -100,6 +118,37 @@ function loadDirectory() {
     }
   };
   xhr.send();
+}
+
+function updateStatsBar() {
+  if (!currentPageData) return;
+  document.getElementById("stats-lbl").innerText = "VIEWS: " + (currentPageData.views || 0) + " | LIKES: " + (currentPageData.likes || 0);
+  try {
+    if (localStorage.getItem("liked_" + currentPageData.slug) === "1") {
+      var btn = document.getElementById("like-btn");
+      btn.innerText = "♥ LIKED";
+      btn.className = "like-btn liked";
+    }
+  } catch (e) {}
+}
+
+function likeSubpage() {
+  if (!currentPageData) return;
+  try {
+    if (localStorage.getItem("liked_" + currentPageData.slug) === "1") return;
+    localStorage.setItem("liked_" + currentPageData.slug, "1");
+  } catch (e) {}
+
+  currentPageData.likes = (currentPageData.likes || 0) + 1;
+  updateStatsBar();
+
+  var base = SB_URL.replace(/\/+$/, "");
+  var patch = new XMLHttpRequest();
+  patch.open("PATCH", base + "/rest/v1/user_pages?slug=eq." + encodeURIComponent(currentPageData.slug), true);
+  patch.setRequestHeader("apikey", SB_KEY);
+  patch.setRequestHeader("Authorization", "Bearer " + SB_KEY);
+  patch.setRequestHeader("Content-Type", "application/json");
+  patch.send(JSON.stringify({ likes: currentPageData.likes }));
 }
 
 function openSubpage(slug) {
@@ -117,14 +166,26 @@ function openSubpage(slug) {
         document.getElementById("page-meta").innerText = "> 404: SUBPAGE NOT FOUND <";
         return;
       }
-      var p = rows[0];
-      document.title = p.title + " // Koboweb v02";
-      document.getElementById("page-meta").innerText = "> " + p.title.toUpperCase() + " (@" + p.author.toUpperCase() + ") <";
-      var safeHtml = (p.html_code || "")
+      currentPageData = rows[0];
+      currentPageData.views = (currentPageData.views || 0) + 1;
+
+      document.title = currentPageData.title + " // Koboweb v02";
+      document.getElementById("page-meta").innerText = "> " + currentPageData.title.toUpperCase() + " (@" + currentPageData.author.toUpperCase() + ") <";
+      updateStatsBar();
+
+      var safeHtml = (currentPageData.html_code || "")
         .replace(/<script[\s\S]*?>[\s\S]*?<\/script>/gi, "")
         .replace(/<iframe[\s\S]*?>[\s\S]*?<\/iframe>/gi, "")
         .replace(/\son\w+\s*=\s*["'][^"']*["']/gi, "");
       document.getElementById("user-content").innerHTML = safeHtml;
+
+      // Increment view count in Supabase
+      var vReq = new XMLHttpRequest();
+      vReq.open("PATCH", base + "/rest/v1/user_pages?slug=eq." + encodeURIComponent(slug), true);
+      vReq.setRequestHeader("apikey", SB_KEY);
+      vReq.setRequestHeader("Authorization", "Bearer " + SB_KEY);
+      vReq.setRequestHeader("Content-Type", "application/json");
+      vReq.send(JSON.stringify({ views: currentPageData.views }));
     }
   };
   xhr.send();
