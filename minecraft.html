@@ -3,22 +3,22 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>KOBOCRAFT // 3D MINECRAFT FOR KOBO</title>
+<title>KOBOCRAFT // E-Ink Edition</title>
 <style>
   body { font-family: monospace; background: #fff; color: #000; margin: 8px; text-align: center; }
   .top-bar { display: flex; justify-content: space-between; align-items: center; border: 2px solid #000; padding: 6px 8px; margin-bottom: 6px; font-size: 12px; font-weight: bold; }
   .top-bar a { color: #000; }
-  .menu-box { border: 3px solid #000; padding: 16px 10px; max-width: 460px; margin: 14px auto; background: #f4f4f4; }
-  .menu-box h2 { margin: 0 0 6px 0; font-size: 22px; letter-spacing: 2px; }
+  .menu-box { border: 3px solid #000; padding: 16px 10px; max-width: 460px; margin: 14px auto; background: #f4f4f4; box-shadow: 4px 4px 0 #000; }
+  .menu-box h2 { margin: 0 0 6px 0; font-size: 24px; letter-spacing: 2px; }
   .menu-btn { display: block; width: 100%; font-family: monospace; font-size: 14px; font-weight: bold; background: #fff; color: #000; border: 2px solid #000; border-bottom: 4px solid #000; padding: 12px; margin: 8px 0; cursor: pointer; }
   .menu-btn:active { background: #000; color: #fff; }
-  canvas { border: 3px solid #000; background: #fff; width: 100%; max-width: 480px; height: 220px; display: block; margin: 0 auto 4px auto; image-rendering: pixelated; }
-  .vitals { display: flex; justify-content: space-between; max-width: 468px; margin: 0 auto 4px auto; padding: 4px 6px; border: 2px solid #000; font-size: 12px; font-weight: bold; background: #eee; }
+  canvas { border: 3px solid #000; background: #fff; width: 100%; max-width: 480px; height: 240px; display: block; margin: 0 auto 4px auto; image-rendering: pixelated; }
+  .vitals { display: flex; justify-content: space-between; max-width: 468px; margin: 0 auto 4px auto; padding: 5px 6px; border: 2px solid #000; font-size: 12px; font-weight: bold; background: #eee; }
   .hotbar { display: flex; gap: 3px; max-width: 480px; margin: 0 auto 6px auto; }
   .slot { flex: 1; border: 2px solid #000; background: #fff; color: #000; font-family: monospace; font-size: 10px; font-weight: bold; padding: 6px 1px; cursor: pointer; }
   .slot.active { background: #000; color: #fff; }
   .pad { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; max-width: 480px; margin: 0 auto 6px auto; }
-  .btn, .btn-dark { font-family: monospace; font-size: 12px; font-weight: bold; border: 2px solid #000; padding: 11px 2px; cursor: pointer; }
+  .btn, .btn-dark { font-family: monospace; font-size: 11px; font-weight: bold; border: 2px solid #000; padding: 11px 2px; cursor: pointer; }
   .btn { background: #fff; color: #000; }
   .btn-dark { background: #000; color: #fff; }
   .btn:active, .btn-dark:active { background: #555; color: #fff; }
@@ -31,12 +31,12 @@
 
 <div class="top-bar">
   <span>[CARTRIDGE: KOBOCRAFT]</span>
-  <a href="3d.html">&lt; Back to 3D Cartridge Rack</a>
+  <a href="3d.html">&lt; Back to 3D Game Cartridge Rack</a>
 </div>
 
 <div id="title-screen" class="menu-box">
-  <h2>KOBOCRAFT</h2>
-  <div style="font-size:11px; margin-bottom:12px;">100% E-INK 3D VOXEL SURVIVAL &amp; CREATIVE</div>
+  <h2>KOBOCRAFT v2.0</h2>
+  <div style="font-size:11px; margin-bottom:12px;">24x24 OPEN WORLD • CAVES • DIAMOND TIER • RADAR</div>
   <button type="button" class="menu-btn" id="resume-btn" style="display:none;" onclick="resumeSavedWorld()">RESUME SAVED WORLD</button>
   <button type="button" class="menu-btn" onclick="startGame('survival')">SINGLEPLAYER: SURVIVAL</button>
   <button type="button" class="menu-btn" onclick="startGame('creative')">SINGLEPLAYER: CREATIVE</button>
@@ -45,33 +45,38 @@
 </div>
 
 <div id="game-screen" style="display:none;">
-  <canvas id="mc3d" width="128" height="76"></canvas>
+  <canvas id="mc3d" width="160" height="96"></canvas>
 
   <div class="vitals">
     <span id="hp-bar">♥♥♥♥♥♥♥♥♥♥</span>
-    <span id="time-lbl">DAY 1</span>
+    <span id="time-lbl">DAY 1 | N</span>
     <span id="food-bar">♦♦♦♦♦♦♦♦♦♦</span>
   </div>
 
-  <div id="msg-bar">Tap WALK/TURN to explore. Mine LOGS first to craft a PICKAXE!</div>
+  <div id="msg-bar">Mine LOGS -> Craft PLANKS &amp; PICKAXE -> Dig for IRON &amp; DIAMOND!</div>
 
   <div class="hotbar" id="hotbar"></div>
 
   <div class="pad">
-    <button type="button" class="btn" onclick="look(0, 0.2)">▲ LOOK UP</button>
-    <button type="button" class="btn" onclick="walk(1)">▲ WALK</button>
-    <button type="button" class="btn" onclick="jump()">▲ JUMP</button>
+    <button type="button" class="btn" onclick="look(-0.35, 0)">↺ TURN L</button>
+    <button type="button" class="btn" onclick="move(1, 0)">▲ WALK</button>
+    <button type="button" class="btn" onclick="look(0.35, 0)">↻ TURN R</button>
     <button type="button" class="btn-dark" onclick="primaryAction()">⛏ MINE/HIT</button>
 
-    <button type="button" class="btn" onclick="look(-0.38, 0)">↺ TURN L</button>
-    <button type="button" class="btn" onclick="walk(-1)">▼ BACK</button>
-    <button type="button" class="btn" onclick="look(0.38, 0)">↻ TURN R</button>
+    <button type="button" class="btn" onclick="move(0, -1)">◄ STRAFE L</button>
+    <button type="button" class="btn" onclick="move(-1, 0)">▼ BACK</button>
+    <button type="button" class="btn" onclick="move(0, 1)">STRAFE R ►</button>
     <button type="button" class="btn-dark" onclick="placeBlock()">■ PLACE</button>
 
+    <button type="button" class="btn" onclick="look(0, 0.2)">▲ LOOK UP</button>
     <button type="button" class="btn" onclick="look(0, -0.2)">▼ LOOK DN</button>
+    <button type="button" class="btn" onclick="jump()">▲ JUMP</button>
     <button type="button" class="btn" onclick="toggleCraft()">[CRAFT]</button>
-    <button type="button" class="btn" onclick="eatFood()">♦ EAT</button>
-    <button type="button" class="btn" onclick="quitToMenu()">MENU</button>
+  </div>
+
+  <div style="max-width:480px; margin:0 auto; display:flex; gap:4px;">
+    <button type="button" class="btn" style="flex:1; padding:6px;" onclick="eatFood()">♦ EAT APPLE</button>
+    <button type="button" class="btn" style="flex:1; padding:6px;" onclick="quitToMenu()">SAVE &amp; MENU</button>
   </div>
 
   <div id="craft-panel" class="panel"></div>
@@ -79,15 +84,16 @@
 <script>
 var SB_URL = "https" + ":" + "/" + "/" + "hzcnqfzyehoctkviyfwf" + ".supabase" + "." + "co";
 var SB_KEY = "sb_publishable_mEl59NFDbz1V7YS_kO_OTw_4PnkhrNT";
-var SAVE_KEY = "kobocraft_mc_save_v1";
+var SAVE_KEY = "kobocraft_v2_save";
 
 var cv = document.getElementById("mc3d");
 var ctx = cv.getContext("2d");
-var W = 128, H = 76, WX = 14, WY = 8, WZ = 14;
+var W = 160, H = 96, WX = 24, WY = 10, WZ = 24;
 
-var BNAME = ["AIR", "GRASS", "STONE", "LOG", "PLANKS", "COAL", "GLASS", "TNT", "TORCH", "IRON_ORE"];
+// 0:AIR, 1:GRASS, 2:STONE, 3:LOG, 4:PLANKS, 5:COAL, 6:GLASS, 7:TNT, 8:TORCH, 9:IRON_ORE, 10:DIAMOND_ORE
+var BNAME = ["AIR", "GRASS", "STONE", "LOG", "PLANKS", "COAL", "GLASS", "TNT", "TORCH", "IRON_ORE", "DIAMOND"];
 var grid = [], mobs = [], inv = {};
-var mode = "survival", px = 5.5, py = 3.0, pz = 5.5, yaw = 0.5, pitch = -0.05;
+var mode = "survival", px = 11.5, py = 4.2, pz = 11.5, yaw = 0.5, pitch = -0.05;
 var hp = 10, food = 10, ticks = 0, heldSlot = 0;
 var hotbarKeys = ["GRASS", "LOG", "PLANKS", "STONE", "PICK", "SWORD", "TORCH", "TNT"];
 
@@ -103,25 +109,36 @@ function initGrid() {
   for (var x = 0; x < WX; x++) {
     for (var z = 0; z < WZ; z++) {
       grid[x][0][z] = 2; // Bedrock
-      var hill = ((x * 5 + z * 3) % 5 === 0) ? 2 : 1;
+      var hill = 2 + Math.floor((Math.sin(x * 0.45) + Math.cos(z * 0.45) + 2) * 0.8);
       for (var y = 1; y <= hill; y++) {
         if (y === hill) grid[x][y][z] = 1;
-        else if ((x * 7 + z * 11) % 6 === 0) grid[x][y][z] = 9; // Iron Ore veins
-        else if ((x + z) % 4 === 0) grid[x][y][z] = 5; // Coal veins
+        else if (y === 1 && (x * 13 + z * 17) % 11 === 0) grid[x][y][z] = 10; // Deep Diamond Ore
+        else if ((x * 7 + z * 11) % 7 === 0) grid[x][y][z] = 9; // Iron Ore
+        else if ((x + z) % 4 === 0) grid[x][y][z] = 5; // Coal Ore
         else grid[x][y][z] = 2; // Stone
       }
     }
   }
-  var trees = [[3, 9], [10, 4]];
+  // Carve an underground cave entrance near spawn
+  grid[13][3][13] = 0; grid[13][2][13] = 0; grid[14][2][13] = 0; grid[14][1][13] = 0;
+  grid[14][1][14] = 10; grid[15][1][13] = 9;
+
+  // Spawn 5 Oak Trees across the 24x24 world
+  var trees = [[6, 8], [16, 7], [8, 17], [18, 16], [4, 15]];
   for (var t = 0; t < trees.length; t++) {
-    var tx = trees[t][0], tz = trees[t][1];
-    grid[tx][2][tz] = 3; grid[tx][3][tz] = 3; grid[tx][4][tz] = 3;
-    grid[tx - 1][4][tz] = 1; grid[tx + 1][4][tz] = 1;
-    grid[tx][4][tz - 1] = 1; grid[tx][4][tz + 1] = 1; grid[tx][5][tz] = 1;
+    var tx = trees[t][0], tz = trees[t][1], base = 3;
+    while (base < WY - 4 && grid[tx][base][tz] !== 0) base++;
+    grid[tx][base][tz] = 3; grid[tx][base + 1][tz] = 3; grid[tx][base + 2][tz] = 3;
+    for (var lx = -1; lx <= 1; lx++) {
+      for (var lz = -1; lz <= 1; lz++) {
+        if (lx !== 0 || lz !== 0) grid[tx + lx][base + 2][tz + lz] = 1;
+      }
+    }
+    grid[tx][base + 3][tz] = 1;
   }
 }
 
-function isNight() { return (ticks % 40) >= 24; }
+function isNight() { return (ticks % 50) >= 30; }
 
 function castRay(u, v) {
   var dx0 = u, dy0 = v + pitch, dz0 = 1.0;
@@ -129,9 +146,7 @@ function castRay(u, v) {
   dx0 *= invL; dy0 *= invL; dz0 *= invL;
 
   var cosY = Math.cos(yaw), sinY = Math.sin(yaw);
-  var rdx = dx0 * cosY + dz0 * sinY;
-  var rdy = dy0;
-  var rdz = -dx0 * sinY + dz0 * cosY;
+  var rdx = dx0 * cosY + dz0 * sinY, rdy = dy0, rdz = -dx0 * sinY + dz0 * cosY;
 
   var mx = Math.floor(px), my = Math.floor(py), mz = Math.floor(pz);
   var ddx = Math.abs(rdx) < 1e-5 ? 1e5 : Math.abs(1 / rdx);
@@ -143,7 +158,7 @@ function castRay(u, v) {
   var sz = rdz < 0 ? -1 : 1, sdz = rdz < 0 ? (pz - mz) * ddz : (mz + 1 - pz) * ddz;
 
   var side = 0, dist = 0;
-  for (var step = 0; step < 20; step++) {
+  for (var step = 0; step < 24; step++) {
     if (sdx < sdy && sdx < sdz) { dist = sdx; sdx += ddx; mx += sx; side = 0; }
     else if (sdy < sdz) { dist = sdy; sdy += ddy; my += sy; side = 1; }
     else { dist = sdz; sdz += ddz; mz += sz; side = 2; }
@@ -174,24 +189,26 @@ function renderWorld() {
     for (var x = 0; x < W; x++) {
       var u = (2 * x / W - 1) * 0.85;
       var hit = castRay(u, v);
-      var shade = night ? 40 : 255;
+      var shade = night ? 35 : 255;
 
       if (hit) {
-        var isEdge = hit.fu < 0.06 || hit.fu > 0.94 || hit.fv < 0.06 || hit.fv > 0.94;
+        var isEdge = hit.fu < 0.05 || hit.fu > 0.95 || hit.fv < 0.05 || hit.fv > 0.95;
         var isTarget = target && hit.mx === target.mx && hit.my === target.my && hit.mz === target.mz;
         if (isEdge) {
-          shade = isTarget ? 0 : 65;
+          shade = isTarget ? 0 : 75;
         } else {
-          shade = hit.side === 1 ? 235 : (hit.side === 0 ? 185 : 135);
+          shade = hit.side === 1 ? 240 : (hit.side === 0 ? 190 : 140);
+          var tx = Math.floor(hit.fu * 6), ty = Math.floor(hit.fv * 6);
           if (hit.b === 1 && hit.side !== 1 && hit.fv > 0.72) shade = 55;
-          else if (hit.b === 2 && ((Math.floor(hit.fu * 4) + Math.floor(hit.fv * 4)) % 2 === 0)) shade -= 30;
-          else if (hit.b === 3 && Math.floor(hit.fu * 6) % 2 === 0) shade -= 45;
-          else if (hit.b === 4 && Math.floor(hit.fv * 4) === 2) shade -= 35;
-          else if (hit.b === 5) shade = ((Math.floor(hit.fu * 3) + Math.floor(hit.fv * 3)) % 2 === 0) ? 20 : 160;
-          else if (hit.b === 7) shade = (hit.fv > 0.3 && hit.fv < 0.7) ? 255 : 25;
+          else if (hit.b === 2 && ((tx + ty) % 2 === 0)) shade -= 30;
+          else if (hit.b === 3 && tx % 2 === 0) shade -= 50;
+          else if (hit.b === 4 && ty === 3) shade -= 40;
+          else if (hit.b === 5 && ((tx + ty) % 2 === 0)) shade = 25;
+          else if (hit.b === 7) shade = (hit.fv > 0.3 && hit.fv < 0.7) ? 255 : 20;
           else if (hit.b === 8) shade = 255;
-          else if (hit.b === 9 && ((Math.floor(hit.fu * 5) + Math.floor(hit.fv * 5)) % 3 === 0)) shade = 245;
-          if (night && hit.b !== 8) shade = Math.max(20, Math.floor(shade * 0.45));
+          else if (hit.b === 9 && ((tx * 2 + ty) % 3 === 0)) shade = 250;
+          else if (hit.b === 10 && ((tx + ty * 2) % 3 === 0)) shade = (tx % 2 === 0) ? 255 : 15;
+          if (night && hit.b !== 8) shade = Math.max(18, Math.floor(shade * 0.45));
         }
       }
       if ((Math.abs(x - W / 2) <= 3 && y === H / 2) || (Math.abs(y - H / 2) <= 3 && x === W / 2)) shade = night ? 255 : 0;
@@ -200,24 +217,23 @@ function renderWorld() {
     }
   }
   ctx.putImageData(img, 0, 0);
-  drawMobs();
+  drawMobsAndRadar();
   updateHUD(target);
 }
-function drawMobs() {
+function drawMobsAndRadar() {
   var cosY = Math.cos(-yaw), sinY = Math.sin(-yaw);
   for (var i = 0; i < mobs.length; i++) {
     var m = mobs[i];
     var dx = m.x - px, dz = m.z - pz;
-    var rx = dx * cosY + dz * sinY;
-    var rz = -dx * sinY + dz * cosY;
-    if (rz <= 0.4 || rz > 14) continue;
+    var rx = dx * cosY + dz * sinY, rz = -dx * sinY + dz * cosY;
+    if (rz <= 0.4 || rz > 16) continue;
 
     var sx = (W / 2) + (rx / (rz * 0.85)) * (W / 2);
     var sy = (H / 2) - ((m.y - py + 0.5) / (rz * 0.55)) * (H / 2) + (pitch * H * 0.9);
-    var mh = Math.min(H, Math.floor(58 / rz));
-    var mw = Math.max(6, Math.floor(mh * 0.45));
+    var mh = Math.min(H, Math.floor(68 / rz));
+    var mw = Math.max(7, Math.floor(mh * 0.45));
 
-    ctx.fillStyle = m.type === "CREEPER" ? "#222" : "#555";
+    ctx.fillStyle = m.type === "CREEPER" ? "#111" : "#555";
     ctx.fillRect(sx - mw / 2, sy - mh / 2, mw, mh);
     ctx.strokeStyle = "#fff";
     ctx.strokeRect(sx - mw / 2, sy - mh / 2, mw, mh);
@@ -225,6 +241,32 @@ function drawMobs() {
     ctx.fillRect(sx - mw / 4, sy - mh / 3, 2, 2);
     ctx.fillRect(sx + mw / 6, sy - mh / 3, 2, 2);
   }
+
+  // Top-Right Corner Radar Minimap (26x26px)
+  var rx0 = W - 28, ry0 = 2, rSize = 26;
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(rx0, ry0, rSize, rSize);
+  ctx.strokeStyle = "#000";
+  ctx.strokeRect(rx0, ry0, rSize, rSize);
+
+  var pGx = Math.floor(px), pGz = Math.floor(pz);
+  for (var ox = -5; ox <= 5; ox++) {
+    for (var oz = -5; oz <= 5; oz++) {
+      var gx = pGx + ox, gz = pGz + oz;
+      if (gx >= 0 && gx < WX && gz >= 0 && gz < WZ) {
+        var topB = 0;
+        for (var y = WY - 1; y >= 1; y--) if (grid[gx][y][gz] > 0) { topB = grid[gx][y][gz]; break; }
+        if (topB === 3) { ctx.fillStyle = "#888"; ctx.fillRect(rx0 + 12 + ox * 2, ry0 + 12 - oz * 2, 2, 2); }
+      }
+    }
+  }
+  // Player dot + facing line on radar
+  ctx.fillStyle = "#000";
+  ctx.fillRect(rx0 + 12, ry0 + 12, 2, 2);
+  ctx.beginPath();
+  ctx.moveTo(rx0 + 13, ry0 + 13);
+  ctx.lineTo(rx0 + 13 + Math.sin(yaw) * 6, ry0 + 13 - Math.cos(yaw) * 6);
+  ctx.stroke();
 }
 
 function setMsg(t) { document.getElementById("msg-bar").innerText = t; }
@@ -232,54 +274,44 @@ function setMsg(t) { document.getElementById("msg-bar").innerText = t; }
 function applyGravity() {
   if (mode === "creative") return;
   var gx = Math.floor(px), gz = Math.floor(pz);
-  var startY = Math.floor(py - 0.1);
-  var drop = 0;
+  var startY = Math.floor(py - 0.1), drop = 0;
   while (startY > 1 && grid[gx][startY - 1][gz] === 0) {
-    startY--;
-    py -= 1.0;
-    drop++;
+    startY--; py -= 1.0; drop++;
   }
   if (drop >= 4) {
     var dmg = drop - 3;
     hp = Math.max(0, hp - dmg);
     setMsg("Ouch! Fell " + drop + " blocks (-" + dmg + " HP)!");
-    checkDeath();
+    if (hp <= 0) { hp = 10; food = 10; px = 11.5; py = 4.2; pz = 11.5; mobs = []; setMsg("YOU DIED! Respawned at spawn."); }
   }
 }
 
 function advanceTurn() {
   ticks++;
   if (mode === "survival") {
-    if (ticks % 12 === 0) {
+    if (ticks % 14 === 0) {
       if (food > 0) food--;
-      else { hp = Math.max(0, hp - 1); setMsg("Starving! Tap [CRAFT] to make APPLE or EAT!"); }
+      else { hp = Math.max(0, hp - 1); setMsg("Starving! Eat an APPLE or craft one!"); }
     }
     if (food >= 8 && hp < 10 && ticks % 4 === 0) hp++;
 
-    if (isNight() && mobs.length < 3 && ticks % 6 === 0) {
+    if (isNight() && mobs.length < 4 && ticks % 6 === 0) {
       var mx = Math.floor(Math.random() * (WX - 2)) + 1;
       var mz = Math.floor(Math.random() * (WZ - 2)) + 1;
-      if (Math.hypot(mx - px, mz - pz) > 3) {
-        mobs.push({ type: Math.random() < 0.5 ? "CREEPER" : "ZOMBIE", x: mx + 0.5, y: 2.0, z: mz + 0.5, hp: 3 });
-        setMsg("A wild " + mobs[mobs.length - 1].type + " spawned in the dark!");
+      if (Math.hypot(mx - px, mz - pz) > 4) {
+        mobs.push({ type: Math.random() < 0.5 ? "CREEPER" : "ZOMBIE", x: mx + 0.5, y: 3.0, z: mz + 0.5, hp: 4 });
+        setMsg("A " + mobs[mobs.length - 1].type + " appeared in the night!");
       }
     }
 
     for (var i = mobs.length - 1; i >= 0; i--) {
-      var m = mobs[i];
-      var ang = Math.atan2(px - m.x, pz - m.z);
-      m.x += Math.sin(ang) * 0.45;
-      m.z += Math.cos(ang) * 0.45;
+      var m = mobs[i], ang = Math.atan2(px - m.x, pz - m.z);
+      m.x += Math.sin(ang) * 0.45; m.z += Math.cos(ang) * 0.45;
       if (Math.hypot(m.x - px, m.z - pz) < 1.3) {
-        if (m.type === "CREEPER") {
-          hp = Math.max(0, hp - 4);
-          setMsg("SSSS... BOOM! Creeper exploded (-4 HP)!");
-          mobs.splice(i, 1);
-        } else {
-          hp = Math.max(0, hp - 2);
-          setMsg("Zombie attacked you (-2 HP)!");
-        }
-        checkDeath();
+        hp = Math.max(0, hp - (m.type === "CREEPER" ? 4 : 2));
+        setMsg(m.type === "CREEPER" ? "BOOM! Creeper exploded (-4 HP)!" : "Zombie hit you (-2 HP)!");
+        if (m.type === "CREEPER") mobs.splice(i, 1);
+        if (hp <= 0) { hp = 10; food = 10; px = 11.5; py = 4.2; pz = 11.5; mobs = []; setMsg("YOU DIED! Respawned."); break; }
       }
     }
   }
@@ -287,21 +319,14 @@ function advanceTurn() {
   renderWorld();
 }
 
-function checkDeath() {
-  if (hp <= 0) {
-    setMsg("YOU DIED! Respawned at world spawn.");
-    hp = 10; food = 10; px = 5.5; py = 3.0; pz = 5.5; mobs = [];
-  }
-}
-
-function walk(dir) {
-  var nx = px + Math.sin(yaw) * 0.85 * dir;
-  var nz = pz + Math.cos(yaw) * 0.85 * dir;
+function move(fwd, strafe) {
+  var dx = (Math.sin(yaw) * fwd + Math.cos(yaw) * strafe) * 0.85;
+  var dz = (Math.cos(yaw) * fwd - Math.sin(yaw) * strafe) * 0.85;
+  var nx = px + dx, nz = pz + dz;
   var gx = Math.floor(nx), gy = Math.floor(py - 0.5), gz = Math.floor(nz);
   if (gx >= 0 && gx < WX && gz >= 0 && gz < WZ && gy >= 0 && gy < WY) {
     if (grid[gx][gy][gz] === 0 && (gy + 1 >= WY || grid[gx][gy + 1][gz] === 0)) {
-      px = nx; pz = nz;
-      applyGravity();
+      px = nx; pz = nz; applyGravity();
     } else if (grid[gx][gy][gz] > 0 && gy + 1 < WY && grid[gx][gy + 1][gz] === 0) {
       px = nx; pz = nz; py += 1.0;
     }
@@ -312,10 +337,7 @@ function walk(dir) {
 function jump() {
   if (mode === "creative") { py = Math.min(WY - 0.3, py + 0.8); renderWorld(); return; }
   var gx = Math.floor(px), gy = Math.floor(py), gz = Math.floor(pz);
-  if (gy + 1 < WY && grid[gx][gy + 1][gz] === 0) {
-    py += 1.0;
-    setMsg("Jumped! Tap WALK to step onto a ledge.");
-  }
+  if (gy + 1 < WY && grid[gx][gy + 1][gz] === 0) { py += 1.0; setMsg("Jumped!"); }
   renderWorld();
 }
 
@@ -327,16 +349,12 @@ function look(dyaw, dpitch) {
 function primaryAction() {
   for (var i = mobs.length - 1; i >= 0; i--) {
     var m = mobs[i];
-    if (Math.hypot(m.x - px, m.z - pz) < 3.2) {
-      var dmg = (hotbarKeys[heldSlot] === "SWORD" && inv.SWORD > 0) ? (inv.SWORD >= 2 ? 5 : 3) : 1;
+    if (Math.hypot(m.x - px, m.z - pz) < 3.4) {
+      var sw = inv.SWORD || 0;
+      var dmg = (hotbarKeys[heldSlot] === "SWORD" && sw > 0) ? (sw >= 3 ? 8 : (sw === 2 ? 5 : 3)) : 1;
       m.hp -= dmg;
-      if (m.hp <= 0) {
-        mobs.splice(i, 1);
-        inv.APPLE = (inv.APPLE || 0) + 1;
-        setMsg("Defeated mob! Dropped +1 APPLE!");
-      } else {
-        setMsg("Hit " + m.type + " for " + dmg + " DMG!");
-      }
+      if (m.hp <= 0) { mobs.splice(i, 1); inv.APPLE = (inv.APPLE || 0) + 1; setMsg("Mob defeated! +1 APPLE!"); }
+      else setMsg("Hit " + m.type + " (-" + dmg + " HP)!");
       advanceTurn();
       return;
     }
@@ -344,10 +362,10 @@ function primaryAction() {
 
   var hit = castRay(0, 0);
   if (!hit || hit.my === 0) { setMsg("Cannot mine Bedrock!"); return; }
-  var bType = hit.b;
-  if (mode === "survival" && (bType === 2 || bType === 5 || bType === 9) && !(inv.PICK > 0)) {
-    setMsg("Need a PICKAXE to mine STONE/ORE! Craft one in [CRAFT].");
-    return;
+  var bType = hit.b, pk = inv.PICK || 0;
+  if (mode === "survival") {
+    if ((bType === 2 || bType === 5 || bType === 9) && pk < 1) { setMsg("Need WOOD PICKAXE to mine Stone/Coal/Iron!"); return; }
+    if (bType === 10 && pk < 2) { setMsg("Need IRON PICKAXE to mine DIAMOND!"); return; }
   }
   grid[hit.mx][hit.my][hit.mz] = 0;
   var key = BNAME[bType];
@@ -358,9 +376,9 @@ function primaryAction() {
 
 function placeBlock() {
   var item = hotbarKeys[heldSlot];
-  var idMap = { GRASS: 1, STONE: 2, LOG: 3, PLANKS: 4, COAL: 5, GLASS: 6, TNT: 7, TORCH: 8, IRON_ORE: 9 };
+  var idMap = { GRASS: 1, STONE: 2, LOG: 3, PLANKS: 4, COAL: 5, GLASS: 6, TNT: 7, TORCH: 8, IRON_ORE: 9, DIAMOND: 10 };
   var bId = idMap[item];
-  if (!bId) { setMsg("Select a placeable block on your hotbar!"); return; }
+  if (!bId) { setMsg("Select a block on your hotbar!"); return; }
   if (mode === "survival" && !(inv[item] > 0)) { setMsg("Out of " + item + "!"); return; }
 
   var hit = castRay(0, 0);
@@ -370,19 +388,15 @@ function placeBlock() {
     if (tx === Math.floor(px) && tz === Math.floor(pz) && Math.abs(ty - Math.floor(py)) <= 1) return;
     grid[tx][ty][tz] = bId;
     if (mode === "survival") inv[item]--;
-    if (bId === 7) setMsg("Placed TNT! Open [CRAFT] -> DETONATE TNT to blow it up!");
-    else setMsg("Placed " + item + "!");
+    setMsg(bId === 7 ? "Placed TNT! Detonate in [CRAFT]!" : "Placed " + item + "!");
     advanceTurn();
   }
 }
 
 function eatFood() {
-  if (mode === "creative") { setMsg("You don't get hungry in Creative!"); return; }
-  if (inv.APPLE > 0 && food < 10) {
-    inv.APPLE--; food = Math.min(10, food + 4);
-    setMsg("Ate an APPLE (+4 Hunger)!");
-    renderWorld();
-  } else setMsg("No APPLES to eat (or hunger is full)!");
+  if (mode === "creative") { setMsg("Creative mode has no hunger!"); return; }
+  if (inv.APPLE > 0 && food < 10) { inv.APPLE--; food = Math.min(10, food + 4); setMsg("Ate APPLE (+4 Hunger)!"); renderWorld(); }
+  else setMsg("Need an APPLE (or hunger is full)!");
 }
 
 var RECIPES = [
@@ -390,10 +404,11 @@ var RECIPES = [
   { name: "WOOD PICKAXE", cost: { PLANKS: 3 }, out: { PICK: 1 } },
   { name: "WOOD SWORD", cost: { PLANKS: 2 }, out: { SWORD: 1 } },
   { name: "FURNACE", cost: { STONE: 4 }, out: { FURNACE: 1 } },
-  { name: "SMELT IRON (1x)", needFurnace: true, cost: { IRON_ORE: 1, COAL: 1 }, out: { IRON: 1 } },
-  { name: "SMELT GLASS (2x)", needFurnace: true, cost: { GRASS: 2, COAL: 1 }, out: { GLASS: 2 } },
+  { name: "SMELT IRON", needFurnace: true, cost: { IRON_ORE: 1, COAL: 1 }, out: { IRON: 1 } },
   { name: "IRON PICKAXE", cost: { IRON: 3, PLANKS: 2 }, out: { PICK: 2 } },
   { name: "IRON SWORD", cost: { IRON: 2, PLANKS: 1 }, out: { SWORD: 2 } },
+  { name: "DIAMOND PICKAXE", cost: { DIAMOND: 3, PLANKS: 2 }, out: { PICK: 3 } },
+  { name: "DIAMOND SWORD", cost: { DIAMOND: 2, PLANKS: 1 }, out: { SWORD: 3 } },
   { name: "4x TORCH", cost: { COAL: 1, PLANKS: 1 }, out: { TORCH: 4 } },
   { name: "1x TNT", cost: { COAL: 2, GRASS: 2 }, out: { TNT: 1 } },
   { name: "1x APPLE", cost: { GRASS: 3 }, out: { APPLE: 1 } }
@@ -402,28 +417,26 @@ var RECIPES = [
 function toggleCraft() {
   var p = document.getElementById("craft-panel");
   if (p.style.display === "block") { p.style.display = "none"; return; }
-  var h = "<strong>[CRAFTING &amp; SMELTING]</strong> | Furnace: " + (inv.FURNACE ? "READY" : "NONE") + " | Iron: " + (inv.IRON || 0) + " | Coal: " + (inv.COAL || 0) + "<br>";
+  var h = "<strong>[CRAFTING]</strong> Furnace:" + (inv.FURNACE ? "YES" : "NO") + " | Iron:" + (inv.IRON || 0) + " | Dia:" + (inv.DIAMOND || 0) + "<br>";
   for (var i = 0; i < RECIPES.length; i++) {
     var r = RECIPES[i], req = [];
     for (var k in r.cost) req.push(r.cost[k] + " " + k);
-    var tag = r.needFurnace ? " [FURNACE]" : "";
-    h += "<div class='craft-row'><span><strong>" + r.name + "</strong> (" + req.join(" + ") + ")" + tag + "</span>" +
+    h += "<div class='craft-row'><span><strong>" + r.name + "</strong> (" + req.join("+") + ")" + (r.needFurnace ? "[F]" : "") + "</span>" +
          "<button type='button' class='btn' style='padding:4px 8px;' onclick='craftItem(" + i + ")'>MAKE</button></div>";
   }
-  h += "<div style='margin-top:6px;'><button type='button' class='btn-dark' style='padding:5px 8px;' onclick='detonateAllTNT()'>* DETONATE TNT *</button> " +
-       "<button type='button' class='btn' style='padding:5px 8px;' onclick='uploadRealm()'>UPLOAD TO REALMS</button></div>";
-  p.innerHTML = h;
-  p.style.display = "block";
+  h += "<div style='margin-top:6px;'><button type='button' class='btn-dark' style='padding:5px 8px;' onclick='detonateAllTNT()'>* BOOM TNT *</button> " +
+       "<button type='button' class='btn' style='padding:5px 8px;' onclick='uploadRealm()'>UPLOAD REALM</button></div>";
+  p.innerHTML = h; p.style.display = "block";
 }
 
 function craftItem(idx) {
   var r = RECIPES[idx];
   if (mode === "survival") {
-    if (r.needFurnace && !(inv.FURNACE > 0)) { setMsg("Craft a FURNACE (4 STONE) first to smelt!"); return; }
-    for (var k in r.cost) if ((inv[k] || 0) < r.cost[k]) { setMsg("Missing materials for " + r.name + "!"); return; }
+    if (r.needFurnace && !(inv.FURNACE > 0)) { setMsg("Craft a FURNACE (4 STONE) first!"); return; }
+    for (var k in r.cost) if ((inv[k] || 0) < r.cost[k]) { setMsg("Need more materials for " + r.name + "!"); return; }
     for (var k in r.cost) inv[k] -= r.cost[k];
   }
-  for (var o in r.out) inv[o] = (inv[o] || 0) + r.out[o];
+  for (var o in r.out) inv[o] = Math.max(inv[o] || 0, r.out[o]) + (o === "PICK" || o === "SWORD" ? 0 : r.out[o]);
   setMsg("Crafted " + r.name + "!");
   saveState(); toggleCraft(); toggleCraft(); updateHUD(castRay(0, 0));
 }
@@ -433,103 +446,86 @@ function detonateAllTNT() {
     for (var y = 1; y < WY; y++)
       for (var z = 0; z < WZ; z++)
         if (grid[x][y][z] === 7)
-          for (var dx = -1; dx <= 1; dx++)
-            for (var dy = -1; dy <= 1; dy++)
-              for (var dz = -1; dz <= 1; dz++)
+          for (var dx = -2; dx <= 2; dx++)
+            for (var dy = -2; dy <= 2; dy++)
+              for (var dz = -2; dz <= 2; dz++)
                 if (x+dx>=0 && x+dx<WX && y+dy>=1 && y+dy<WY && z+dz>=0 && z+dz<WZ) grid[x+dx][y+dy][z+dz] = 0;
   document.getElementById("craft-panel").style.display = "none";
-  setMsg("TNT DETONATED!");
-  advanceTurn();
+  setMsg("MASSIVE TNT BLAST!"); advanceTurn();
 }
 
 function updateHUD(target) {
   var hStr = "", fStr = "";
   for (var i = 0; i < 10; i++) { hStr += (i < hp) ? "♥" : "♡"; fStr += (i < food) ? "♦" : "♢"; }
-  document.getElementById("hp-bar").innerText = mode === "creative" ? "CREATIVE MODE" : hStr;
-  document.getElementById("food-bar").innerText = mode === "creative" ? "∞ BLOCKS" : fStr;
-  document.getElementById("time-lbl").innerText = (isNight() ? "NIGHT " : "DAY ") + (Math.floor(ticks / 40) + 1);
+  var dirs = ["N", "E", "S", "W"];
+  var dIdx = Math.round(((yaw % 6.283) + 6.283) % 6.283 / 1.57) % 4;
+  document.getElementById("hp-bar").innerText = mode === "creative" ? "CREATIVE" : hStr;
+  document.getElementById("food-bar").innerText = mode === "creative" ? "∞ ITEMS" : fStr;
+  document.getElementById("time-lbl").innerText = (isNight() ? "NIGHT " : "DAY ") + (Math.floor(ticks / 50) + 1) + " | " + dirs[dIdx];
+  var tiers = ["0", "WD", "IR", "DIA"];
   var hb = "";
   for (var s = 0; s < hotbarKeys.length; s++) {
-    var k = hotbarKeys[s], cnt = mode === "creative" ? "∞" : (inv[k] || 0);
-    hb += "<button type='button' class='slot" + (heldSlot === s ? " active" : "") + "' onclick='heldSlot=" + s + ";renderWorld();'>" + k + "<br>" + cnt + "</button>";
+    var k = hotbarKeys[s], v = inv[k] || 0;
+    var disp = mode === "creative" ? "∞" : ((k === "PICK" || k === "SWORD") ? tiers[v] : v);
+    hb += "<button type='button' class='slot" + (heldSlot === s ? " active" : "") + "' onclick='heldSlot=" + s + ";renderWorld();'>" + k + "<br>" + disp + "</button>";
   }
   document.getElementById("hotbar").innerHTML = hb;
 }
 
-function saveState() {
-  try { localStorage.setItem(SAVE_KEY, JSON.stringify({ g: grid, inv: inv, p: [px, py, pz, yaw, pitch], hp: hp, food: food, ticks: ticks, mode: mode })); } catch (e) {}
-}
-
-function startGame(selectedMode) {
-  mode = selectedMode;
-  inv = { GRASS: 4, LOG: 0, PLANKS: 0, STONE: 0, PICK: 0, SWORD: 0, TORCH: 2, TNT: 0, APPLE: 2 };
-  hp = 10; food = 10; ticks = 0; mobs = [];
-  initGrid();
+function saveState() { try { localStorage.setItem(SAVE_KEY, JSON.stringify({ g: grid, inv: inv, p: [px, py, pz, yaw, pitch], hp: hp, food: food, ticks: ticks, mode: mode })); } catch (e) {} }
+function startGame(m) {
+  mode = m; inv = { GRASS: 4, LOG: 0, PLANKS: 0, STONE: 0, PICK: 0, SWORD: 0, TORCH: 2, TNT: 0, APPLE: 2 };
+  hp = 10; food = 10; ticks = 0; mobs = []; initGrid();
   document.getElementById("title-screen").style.display = "none";
   document.getElementById("game-screen").style.display = "block";
   renderWorld();
 }
-
 function resumeSavedWorld() {
   try {
-    var raw = localStorage.getItem(SAVE_KEY);
-    if (!raw) return;
-    var d = JSON.parse(raw);
-    grid = d.g; inv = d.inv || {};
-    px = d.p[0]; py = d.p[1]; pz = d.p[2]; yaw = d.p[3]; pitch = d.p[4];
-    hp = d.hp || 10; food = d.food || 10; ticks = d.ticks || 0;
-    mode = d.mode || "survival"; mobs = [];
+    var d = JSON.parse(localStorage.getItem(SAVE_KEY));
+    grid = d.g; inv = d.inv || {}; px = d.p[0]; py = d.p[1]; pz = d.p[2]; yaw = d.p[3]; pitch = d.p[4];
+    hp = d.hp || 10; food = d.food || 10; ticks = d.ticks || 0; mode = d.mode || "survival"; mobs = [];
     document.getElementById("title-screen").style.display = "none";
     document.getElementById("game-screen").style.display = "block";
-    setMsg("Resumed saved " + mode.toUpperCase() + " world!");
     renderWorld();
   } catch (e) {}
 }
-
-function quitToMenu() {
-  saveState();
-  document.getElementById("game-screen").style.display = "none";
-  document.getElementById("title-screen").style.display = "block";
-  try { if (localStorage.getItem(SAVE_KEY)) document.getElementById("resume-btn").style.display = "block"; } catch (e) {}
-}
-
+function quitToMenu() { saveState(); document.getElementById("game-screen").style.display = "none"; document.getElementById("title-screen").style.display = "block"; }
 function uploadRealm() {
   var pilot = (localStorage.getItem("kobo_alchemy_pilot") || "STEVE").replace(/[^a-zA-Z0-9_-]/g, "") || "STEVE";
   var xhr = new XMLHttpRequest();
   xhr.open("POST", SB_URL + "/rest/v1/alchemy_discoveries", true);
-  xhr.setRequestHeader("apikey", SB_KEY);
-  xhr.setRequestHeader("Authorization", "Bearer " + SB_KEY);
-  xhr.setRequestHeader("Content-Type", "application/json");
-  xhr.send(JSON.stringify({ recipe: "kobocraft_" + Date.now(), result: JSON.stringify(grid), emoji: "[KMC]", discoverer: pilot }));
+  xhr.setRequestHeader("apikey", SB_KEY); xhr.setRequestHeader("Authorization", "Bearer " + SB_KEY); xhr.setRequestHeader("Content-Type", "application/json");
+  xhr.send(JSON.stringify({ recipe: "kobocraft2_" + Date.now(), result: JSON.stringify(grid), emoji: "[KMC2]", discoverer: pilot }));
   setMsg("World uploaded to Kobo Realms!");
 }
-
 function openRealms() {
-  var box = document.getElementById("title-realms");
-  box.style.display = "block"; box.innerHTML = "Connecting to Kobo Realms...";
+  var box = document.getElementById("title-realms"); box.style.display = "block"; box.innerHTML = "Loading Kobo Realms...";
   var xhr = new XMLHttpRequest();
-  xhr.open("GET", SB_URL + "/rest/v1/alchemy_discoveries?emoji=eq.%5BKMC%5D&select=*&order=created_at.desc&limit=5", true);
-  xhr.setRequestHeader("apikey", SB_KEY);
-  xhr.setRequestHeader("Authorization", "Bearer " + SB_KEY);
+  xhr.open("GET", SB_URL + "/rest/v1/alchemy_discoveries?emoji=eq.%5BKMC2%5D&select=*&order=created_at.desc&limit=5", true);
+  xhr.setRequestHeader("apikey", SB_KEY); xhr.setRequestHeader("Authorization", "Bearer " + SB_KEY);
   xhr.onreadystatechange = function() {
     if (xhr.readyState === 4 && xhr.status === 200) {
       window._realms = JSON.parse(xhr.responseText);
-      var h = "<strong>KOBO REALMS (TAP TO JOIN):</strong><br>";
-      for (var i = 0; i < window._realms.length; i++) {
-        h += "<button type='button' class='menu-btn' style='padding:6px;margin:4px 0;' onclick='joinRealm(" + i + ")'>JOIN: " + window._realms[i].discoverer + "'s World</button>";
-      }
-      box.innerHTML = window._realms.length ? h : "No Realms uploaded yet—start a world and upload it from [CRAFT]!";
+      var h = "<strong>KOBO REALMS:</strong><br>";
+      for (var i = 0; i < window._realms.length; i++) h += "<button type='button' class='menu-btn' style='padding:6px;margin:4px 0;' onclick='joinRealm(" + i + ")'>JOIN: " + window._realms[i].discoverer + "</button>";
+      box.innerHTML = window._realms.length ? h : "No Realms uploaded yet!";
     }
   };
   xhr.send();
 }
+function joinRealm(i) { startGame("survival"); grid = JSON.parse(window._realms[i].result); renderWorld(); }
 
-function joinRealm(idx) {
-  startGame("survival");
-  grid = JSON.parse(window._realms[idx].result);
-  renderWorld();
-}
-
+// Desktop WASD + Arrow keyboard shortcuts
+document.onkeydown = function(e) {
+  if (document.getElementById("game-screen").style.display === "none") return;
+  var k = e.key.toLowerCase();
+  if (k === "w") move(1, 0); else if (k === "s") move(-1, 0);
+  else if (k === "a") move(0, -1); else if (k === "d") move(0, 1);
+  else if (k === "arrowleft") look(-0.35, 0); else if (k === "arrowright") look(0.35, 0);
+  else if (k === "arrowup") look(0, 0.2); else if (k === "arrowdown") look(0, -0.2);
+  else if (k === " ") { e.preventDefault(); primaryAction(); } else if (k === "e") placeBlock();
+};
 try { if (localStorage.getItem(SAVE_KEY)) document.getElementById("resume-btn").style.display = "block"; } catch (e) {}
 </script>
 </body>
