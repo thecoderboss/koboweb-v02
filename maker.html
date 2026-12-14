@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Koboweb - v02 // Subpage Maker</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .btn-row { display: flex; gap: 6px; margin-bottom: 10px; }
+    .btn-row button { flex: 1; padding: 10px 6px; font-family: monospace; font-weight: bold; font-size: 13px; border: 2px solid #000; background: #fff; color: #000; cursor: pointer; }
+    .btn-row button.dark { background: #000; color: #fff; }
+    .btn-row button:active { background: #000; color: #fff; }
+    #preview-frame { border: 3px solid #000; padding: 10px; margin: 10px 0; text-align: left; background: #fff; min-height: 80px; }
+    #status-msg { font-size: 12px; font-weight: bold; border: 1px dashed #000; padding: 6px; margin-bottom: 10px; background: #eee; }
+  </style>
+</head>
+<body>
+
+<div class="cabinet-frame">
+  <div class="nav-header">
+    <a href="index.html" class="btn-back">&lt; Back to Koboweb - v02</a>
+  </div>
+
+  <div class="system-badge">&gt; SECTOR: SUBPAGE FABRICATOR &lt;</div>
+  <h2>AI + CODE WEBSITE MAKER</h2>
+
+  <div class="terminal-box">
+    <div class="terminal-line">&gt; BUILD YOUR OWN KOBO-FRIENDLY SUBPAGE</div>
+    <div class="terminal-line">&gt; USE AI PROMPTING OR WRITE RAW HTML/CSS</div>
+    <div class="terminal-line">&gt; PUBLISH LIVE TO KOBOWEB COMMUNITY RACK</div>
+  </div>
+
+  <div class="suggestion-terminal">
+    <div class="terminal-header">&gt; 1. SUBPAGE IDENTITY</div>
+
+    <div class="terminal-line">&gt; PAGE URL SLUG (LETTERS/NUMBERS ONLY):</div>
+    <input type="text" id="pg-slug" class="terminal-input" maxlength="20" placeholder="e.g. summerzone">
+
+    <div class="terminal-line">&gt; PAGE DISPLAY TITLE:</div>
+    <input type="text" id="pg-title" class="terminal-input" maxlength="40" placeholder="e.g. Summer's Kobo Corner">
+
+    <div class="terminal-line">&gt; PILOT HANDLE:</div>
+    <input type="text" id="pg-author" class="terminal-input" maxlength="16" placeholder="e.g. mango23">
+
+    <div class="terminal-line">&gt; SECRET EDIT PIN (SO ONLY YOU CAN EDIT):</div>
+    <input type="text" id="pg-pin" class="terminal-input" maxlength="12" placeholder="e.g. 1234">
+  </div>
+
+  <div class="suggestion-terminal">
+    <div class="terminal-header">&gt; 2. AI GENERATOR OR MANUAL HTML/CSS</div>
+
+    <div class="terminal-line">&gt; ASK POLLINATIONS AI TO BUILD YOUR PAGE:</div>
+    <input type="text" id="ai-prompt" class="terminal-input" placeholder="e.g. A sci-fi spaceship logbook with ASCII art">
+    <div class="btn-row">
+      <button type="button" class="dark" onclick="generateWithAI()">[ GENERATE WITH AI ]</button>
+      <button type="button" onclick="loadStarterTemplate()">[ STARTER TEMPLATE ]</button>
+    </div>
+
+    <div class="terminal-line">&gt; HTML / CSS SOURCE CODE:</div>
+    <textarea id="code-box" rows="9" class="terminal-input" style="font-size:12px;" placeholder="Write or edit HTML here..."></textarea>
+
+    <div class="btn-row">
+      <button type="button" onclick="renderPreview()">[ PREVIEW PAGE ]</button>
+      <button type="button" class="dark" onclick="publishPage()">[ PUBLISH LIVE ]</button>
+    </div>
+
+    <div id="status-msg">* Ready! Write HTML or use AI above, then Preview or Publish.</div>
+
+    <div class="terminal-line">&gt; LIVE PREVIEW WINDOW:</div>
+    <div id="preview-frame"><em>Preview will appear here...</em></div>
+  </div>
+
+  <div class="insert-label">--- COMMUNITY SUBPAGES ---</div>
+  <div class="shoutout-list" id="dir-list">Loading community pages...</div>
+</div>
+<script>
+var SB_URL = "https" + ":" + "/" + "/" + "hzcnqfzyehoctkviyfwf" + ".supabase" + "." + "co";
+var SB_KEY = "sb_publishable_mEl59NFDbz1V7YS_kO_OTw_4PnkhrNT";
+
+function setStatus(txt) {
+  document.getElementById("status-msg").innerHTML = txt;
+}
+
+function sanitizeHTML(raw) {
+  // Strip <script>, <iframe>, and inline on* event handlers for safe user hosting
+  return raw
+    .replace(/<script[\s\S]*?>[\s\S]*?<\/script>/gi, "")
+    .replace(/<iframe[\s\S]*?>[\s\S]*?<\/iframe>/gi, "")
+    .replace(/\son\w+\s*=\s*["'][^"']*["']/gi, "")
+    .replace(/javascript:/gi, "");
+}
+
+function loadStarterTemplate() {
+  var title = document.getElementById("pg-title").value || "MY KOBO SUBPAGE";
+  var author = document.getElementById("pg-author").value || "PILOT";
+  document.getElementById("code-box").value =
+    "<div style='border:3px solid #000; padding:12px; font-family:monospace;'>\n" +
+    "  <h2 style='margin-top:0; border-bottom:2px solid #000;'>" + title + "</h2>\n" +
+    "  <p>Welcome to my custom subpage on Koboweb v02!</p>\n" +
+    "  <pre style='border:1px dashed #000; padding:8px;'>  /\\_/\\\n ( o.o )  &lt; E-Ink Ready!\n  &gt; ^ &lt;</pre>\n" +
+    "  <p><strong>Created by:</strong> @" + author + "</p>\n" +
+    "</div>";
+  renderPreview();
+  setStatus("* Loaded Kobo starter template!");
+}
+
+function renderPreview() {
+  var clean = sanitizeHTML(document.getElementById("code-box").value);
+  document.getElementById("preview-frame").innerHTML = clean || "<em>Nothing to preview yet.</em>";
+  setStatus("* Preview updated!");
+}
+
+function makeUrl(proto, sub, root, path) {
+  var host = sub ? (sub + "." + root) : root;
+  return proto + ":" + "/" + "/" + host + (path || "");
+}
+
+function generateWithAI() {
+  var idea = document.getElementById("ai-prompt").value.trim();
+  if (!idea) { setStatus("! Enter an idea in the AI prompt box first!"); return; }
+  setStatus("* Asking Pollinations AI to code your Kobo webpage...");
+
+  var sysPrompt = "Build a self-contained HTML snippet (no <html>, <head>, <body>, or <script> tags) for a black-and-white Kobo e-reader screen. Use inline CSS with high-contrast #000 borders, #fff background, monospace font, and fun ASCII art. Topic: " + idea + ". Reply with ONLY raw HTML code, no markdown backticks.";
+  var url = makeUrl("https", "text", "pollinations" + "." + "ai", "/" + encodeURIComponent(sysPrompt) + "?model=openai&seed=" + Math.floor(Math.random() * 99999));
+
+  var xhr = new XMLHttpRequest();
+  xhr.open("GET", url, true);
+  xhr.onreadystatechange = function() {
+    if (xhr.readyState === 4) {
+      if (xhr.status === 200 && xhr.responseText) {
+        var code = xhr.responseText.replace(/```html/gi, "").replace(/```/g, "").trim();
+        document.getElementById("code-box").value = sanitizeHTML(code);
+        renderPreview();
+        setStatus("* AI generated your page! Edit the code or tap [PUBLISH LIVE].");
+      } else {
+        setStatus("! AI busy—try again or click [STARTER TEMPLATE].");
+      }
+    }
+  };
+  xhr.send();
+}
+function publishPage() {
+  var slug = document.getElementById("pg-slug").value.toLowerCase().replace(/[^a-z0-9_-]/g, "");
+  var title = document.getElementById("pg-title").value.trim();
+  var author = document.getElementById("pg-author").value.trim() || "ANON";
+  var pin = document.getElementById("pg-pin").value.trim();
+  var htmlCode = sanitizeHTML(document.getElementById("code-box").value.trim());
+
+  if (!slug || slug.length < 2) { setStatus("! Enter a valid URL slug (at least 2 characters)."); return; }
+  if (!title) { setStatus("! Enter a Page Display Title."); return; }
+  if (!pin) { setStatus("! Enter a Secret Edit PIN so others can't overwrite your page."); return; }
+  if (!htmlCode) { setStatus("! Your HTML code box is empty!"); return; }
+
+  setStatus("* Checking slug availability on Koboweb...");
+  var base = SB_URL.replace(/\/+$/, "");
+
+  var chk = new XMLHttpRequest();
+  chk.open("GET", base + "/rest/v1/user_pages?slug=eq." + encodeURIComponent(slug) + "&select=slug,pin", true);
+  chk.setRequestHeader("apikey", SB_KEY);
+  chk.setRequestHeader("Authorization", "Bearer " + SB_KEY);
+  chk.onreadystatechange = function() {
+    if (chk.readyState === 4 && chk.status === 200) {
+      var rows = JSON.parse(chk.responseText);
+      var isUpdate = rows && rows.length > 0;
+      if (isUpdate && rows[0].pin !== pin) {
+        setStatus("! Slug '" + slug + "' is already taken! Wrong PIN or pick another slug.");
+        return;
+      }
+
+      var saveReq = new XMLHttpRequest();
+      var method = isUpdate ? "PATCH" : "POST";
+      var endpoint = isUpdate ? (base + "/rest/v1/user_pages?slug=eq." + encodeURIComponent(slug)) : (base + "/rest/v1/user_pages");
+      saveReq.open(method, endpoint, true);
+      saveReq.setRequestHeader("apikey", SB_KEY);
+      saveReq.setRequestHeader("Authorization", "Bearer " + SB_KEY);
+      saveReq.setRequestHeader("Content-Type", "application/json");
+      saveReq.onreadystatechange = function() {
+        if (saveReq.readyState === 4) {
+          if (saveReq.status >= 200 && saveReq.status < 300) {
+            setStatus("* PUBLISHED! View live at: <a href='site.html?u=" + slug + "'>site.html?u=" + slug + "</a>");
+            loadDirectory();
+          } else {
+            setStatus("! Error saving page. Check Supabase table permissions.");
+          }
+        }
+      };
+      saveReq.send(JSON.stringify({ slug: slug, title: title, author: author, pin: pin, html_code: htmlCode }));
+    }
+  };
+  chk.send();
+}
+
+function loadDirectory() {
+  var list = document.getElementById("dir-list");
+  var base = SB_URL.replace(/\/+$/, "");
+  var xhr = new XMLHttpRequest();
+  xhr.open("GET", base + "/rest/v1/user_pages?select=slug,title,author&order=updated_at.desc&limit=20", true);
+  xhr.setRequestHeader("apikey", SB_KEY);
+  xhr.setRequestHeader("Authorization", "Bearer " + SB_KEY);
+  xhr.onreadystatechange = function() {
+    if (xhr.readyState === 4 && xhr.status === 200) {
+      var rows = JSON.parse(xhr.responseText);
+      if (!rows || rows.length === 0) { list.innerHTML = "No community pages published yet—be the first!"; return; }
+      var h = "";
+      for (var i = 0; i < rows.length; i++) {
+        var r = rows[i];
+        h += "<a href='site.html?u=" + encodeURIComponent(r.slug) + "' class='shoutout-link'>" +
+             "<div class='shoutout-card'>" +
+             "<div class='shoutout-header'><span class='game-tag'>USER PAGE</span><span class='shoutout-handle'>@" + r.author + "</span></div>" +
+             "<div class='shoutout-body'><div class='shoutout-name'>" + r.title + "</div>" +
+             "<div class='shoutout-note'>URL: site.html?u=" + r.slug + "</div></div></div></a>";
+      }
+      list.innerHTML = h;
+    }
+  };
+  xhr.send();
+}
+
+loadDirectory();
+</script>
+</body>
+</html>
