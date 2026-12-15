@@ -66,11 +66,18 @@ var idea  = getParam("idea")  || (function() { try { return localStorage.getItem
 if (pilot) document.getElementById("pilot-echo").innerHTML = pilot.replace(/</g, "&lt;");
 if (idea)  document.getElementById("idea-echo").innerHTML  = idea.replace(/</g, "&lt;");
 
-// 3. Grant +250 Blinket Tokens automatically into local save
+// 3. Grant +250 Blinket Tokens once per submission
 try {
-    var bSave = JSON.parse(localStorage.getItem("blinket_v2") || '{"tokens":100,"tapPwr":15,"autoPps":0,"owned":{},"user":""}');
-    bSave.tokens = (bSave.tokens || 100) + 250;
-    localStorage.setItem("blinket_v2", JSON.stringify(bSave));
+    var pending = localStorage.getItem("pending_reward");
+    if (pending === "1") {
+        var bSave = JSON.parse(localStorage.getItem("blinket_v2") || '{"tokens":100,"tapPwr":15,"autoPps":0,"owned":{},"user":""}');
+        bSave.tokens = (bSave.tokens || 100) + 250;
+        localStorage.setItem("blinket_v2", JSON.stringify(bSave));
+        localStorage.removeItem("pending_reward");
+        document.getElementById("reward-status").innerHTML = "CREDITED";
+    } else {
+        document.getElementById("reward-status").innerHTML = "ALREADY CLAIMED";
+    }
 } catch (e) {
     document.getElementById("reward-status").innerHTML = "OFFLINE";
 }
