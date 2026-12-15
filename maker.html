@@ -6,21 +6,37 @@
   <title>Koboweb - v02 // Subpage Maker</title>
   <link rel="stylesheet" href="style.css">
   <style>
+    .suggestion-terminal, .suggestion-terminal * { color: #000; }
+    .terminal-header { color: #fff !important; }
     .step-help { font-size: 12px; margin: 0 0 8px 0; line-height: 1.35; }
-    .btn-row { display: flex; gap: 6px; margin-bottom: 10px; }
-    .btn-row button { flex: 1; padding: 10px 6px; font-family: monospace; font-weight: bold; font-size: 13px; border: 2px solid #000; background: #fff; color: #000; cursor: pointer; }
-    .btn-row button.dark { background: #000; color: #fff; }
-    .btn-row button:active { background: #000; color: #fff; }
-    #preview-frame { border: 3px solid #000; padding: 10px; margin: 10px 0; text-align: left; background: #fff; min-height: 80px; }
-    #status-msg { font-size: 12px; font-weight: bold; border: 2px dashed #000; padding: 8px; margin-bottom: 10px; background: #eee; text-align: left; }
+    .btn-row { display: block; margin-bottom: 10px; text-align: justify; }
+    .btn-row button {
+      display: inline-block;
+      width: 31.5%;
+      padding: 10px 4px;
+      font-family: monospace;
+      font-weight: bold;
+      font-size: 12px;
+      border: 2px solid #000;
+      background: #fff;
+      color: #000;
+      cursor: pointer;
+      vertical-align: top;
+      box-sizing: border-box;
+    }
+    .btn-row.two-col button { width: 48.5%; }
+    .btn-row button.dark { background: #000; color: #fff !important; }
+    .btn-row button:active { background: #000; color: #fff !important; }
+    #preview-frame { border: 3px solid #000; padding: 10px; margin: 10px 0; text-align: left; background: #fff; color: #000; min-height: 80px; }
+    #status-msg { font-size: 12px; font-weight: bold; border: 2px dashed #000; padding: 8px; margin-bottom: 10px; background: #eee; color: #000; text-align: left; }
   </style>
 </head>
 <body>
 
 <div class="cabinet-frame">
-  <div class="nav-header" style="display:flex; justify-content:space-between; align-items:center;">
+  <div class="nav-header">
     <a href="index.html" class="btn-back">&lt; Home</a>
-    <a href="sites.html" class="btn-back">Browse User Sites &gt;</a>
+    <a href="sites.html" class="btn-back" style="float:right;">Browse User Sites &gt;</a>
   </div>
 
   <div class="system-badge">&gt; SECTOR: SUBPAGE MAKER &lt;</div>
@@ -33,6 +49,7 @@
     <div class="terminal-line">3. TEST IN PREVIEW &amp; PUBLISH LIVE!</div>
   </div>
 
+  <!-- STEP 1 -->
   <div class="suggestion-terminal">
     <div class="terminal-header">&gt; STEP 1: NAME YOUR PAGE &amp; SET A PIN</div>
     <div class="step-help">Choose a short ID for your page link and a PIN so nobody else can edit or overwrite it later.</div>
@@ -52,25 +69,29 @@
     <button type="button" class="btn-terminal-submit" style="min-height:38px; font-size:12px; background:#fff; color:#000;" onclick="loadExistingPage()">ALREADY MADE A PAGE? LOAD IT TO EDIT</button>
   </div>
 
+  <!-- STEP 2 -->
   <div class="suggestion-terminal">
     <div class="terminal-header">&gt; STEP 2: BUILD WITH AI OR WRITE HTML</div>
     <div class="step-help">Describe what you want and let AI write the code, load the starter template, or edit the HTML skeleton below.</div>
 
-    <div class="terminal-line">&gt; OPTION A — DESCRIBE YOUR PAGE FOR AI:</div>
+    <div class="terminal-line">&gt; OPTION A - DESCRIBE YOUR PAGE FOR AI:</div>
     <input type="text" id="ai-prompt" class="terminal-input" placeholder="e.g. A space station diary with ASCII art">
     <div class="btn-row">
       <button type="button" class="dark" onclick="generateWithAI()">ASK AI TO BUILD IT</button>
-      <button type="button" onclick="continueAICode()">CODE CUT OFF? CLICK TO CONTINUE</button>
+      <button type="button" onclick="continueAICode()">CONTINUE CUT-OFF</button>
       <button type="button" onclick="loadStarterTemplate()">STARTER TEMPLATE</button>
     </div>
 
-    <div class="terminal-line">&gt; OPTION B — EDIT YOUR HTML CODE DIRECTLY:</div>
+    <div class="terminal-line">&gt; OPTION B - EDIT YOUR HTML CODE DIRECTLY:</div>
     <textarea id="code-box" rows="11" class="terminal-input" style="font-size:12px;"></textarea>
+  </div>
 
+  <!-- STEP 3 -->
+  <div class="suggestion-terminal">
     <div class="terminal-header">&gt; STEP 3: TEST &amp; PUBLISH TO KOBOWEB</div>
     <div class="step-help">Tap <strong>TEST PREVIEW</strong> to see how it looks on E-Ink, then tap <strong>PUBLISH PAGE</strong> to put it on the live directory!</div>
 
-    <div class="btn-row">
+    <div class="btn-row two-col">
       <button type="button" onclick="renderPreview()">1. TEST PREVIEW</button>
       <button type="button" class="dark" onclick="publishPage()">2. PUBLISH PAGE</button>
     </div>
@@ -171,38 +192,51 @@ function renderPreview() {
   setStatus("* Preview updated!");
 }
 
-function makeUrl(proto, sub, root, path) {
-  var host = sub ? (sub + "." + root) : root;
-  return proto + ":" + "/" + "/" + host + (path || "");
-}
+function callAI(promptText, onSuccess) {
+  var base = SB_URL.replace(/\/+$/, "");
+  var xhr = new XMLHttpRequest();
+  xhr.open("POST", base + "/functions/v1/kobo-ai", true);
+  xhr.setRequestHeader("Content-Type", "application/json");
+  xhr.setRequestHeader("apikey", SB_KEY);
+  xhr.setRequestHeader("Authorization", "Bearer " + SB_KEY);
 
+  xhr.onreadystatechange = function() {
+    if (xhr.readyState === 4) {
+      if (xhr.status === 200 && xhr.responseText) {
+        try {
+          var data = JSON.parse(xhr.responseText);
+          if (data.html) {
+            onSuccess(data.html);
+          } else {
+            setStatus("! AI returned empty response: " + (data.error || "unknown"));
+          }
+        } catch (e) {
+          setStatus("! Bad JSON from Supabase function.");
+        }
+      } else {
+        setStatus("! AI Error (HTTP " + xhr.status + ")");
+      }
+    }
+  };
+  xhr.send(JSON.stringify({ prompt: promptText }));
+}
 function generateWithAI() {
   var idea = document.getElementById("ai-prompt").value.trim();
   if (!idea) { setStatus("! Type what kind of page you want in Option A first!"); return; }
   setStatus("* Asking Pollinations AI to build your page... please wait...");
 
   var sysPrompt = "Write a compact, complete HTML5 document (<!DOCTYPE html><html><head><title>" + idea + "</title></head><body>...</body></html>) for a black-and-white Kobo e-reader. DO NOT use a <style> tag—use short inline style='' attributes with #000 borders, #fff background, monospace font, and fun ASCII art so it stays under 800 characters and never cuts off. No <script> tags. Topic: " + idea + ". Reply with ONLY raw HTML.";
-  var url = makeUrl("https", "text", "pollinations" + "." + "ai", "/" + encodeURIComponent(sysPrompt) + "?model=openai&seed=" + Math.floor(Math.random() * 99999));
 
-  var xhr = new XMLHttpRequest();
-  xhr.open("GET", url, true);
-  xhr.onreadystatechange = function() {
-    if (xhr.readyState === 4) {
-      if (xhr.status === 200 && xhr.responseText) {
-        var code = xhr.responseText.replace(/```html/gi, "").replace(/```/g, "").trim();
-        document.getElementById("code-box").value = sanitizeHTML(code);
-        renderPreview();
-        if (code.toLowerCase().indexOf("</html>") === -1) {
-          setStatus("! AI hit length limit—tap [CONTINUE CUT-OFF] to finish the rest!");
-        } else {
-          setStatus("* AI finished! Edit the code or tap [2. PUBLISH PAGE].");
-        }
-      } else {
-        setStatus("! AI was busy—tap [ASK AI TO BUILD IT] again.");
-      }
+  callAI(sysPrompt, function(rawText) {
+    var code = rawText.replace(/```html/gi, "").replace(/```/g, "").trim();
+    document.getElementById("code-box").value = sanitizeHTML(code);
+    renderPreview();
+    if (code.toLowerCase().indexOf("</html>") === -1) {
+      setStatus("! AI hit length limit—tap [CONTINUE CUT-OFF] to finish the rest!");
+    } else {
+      setStatus("* AI finished! Edit the code or tap [2. PUBLISH PAGE].");
     }
-  };
-  xhr.send();
+  });
 }
 
 function continueAICode() {
@@ -212,19 +246,13 @@ function continueAICode() {
 
   var tail = current.slice(-250);
   var contPrompt = "Continue this cut-off HTML code starting from the exact next character until </html>. No markdown backticks, no explanations. Here is the end of the cut-off code:\n" + tail;
-  var url = makeUrl("https", "text", "pollinations" + "." + "ai", "/" + encodeURIComponent(contPrompt) + "?model=openai&seed=" + Math.floor(Math.random() * 99999));
 
-  var xhr = new XMLHttpRequest();
-  xhr.open("GET", url, true);
-  xhr.onreadystatechange = function() {
-    if (xhr.readyState === 4 && xhr.status === 200 && xhr.responseText) {
-      var more = xhr.responseText.replace(/```html/gi, "").replace(/```/g, "");
-      document.getElementById("code-box").value = sanitizeHTML(current + more);
-      renderPreview();
-      setStatus("* Continued! Check the preview or tap [CONTINUE CUT-OFF] again if needed.");
-    }
-  };
-  xhr.send();
+  callAI(contPrompt, function(rawText) {
+    var more = rawText.replace(/```html/gi, "").replace(/```/g, "");
+    document.getElementById("code-box").value = sanitizeHTML(current + more);
+    renderPreview();
+    setStatus("* Continued! Check the preview or tap [CONTINUE CUT-OFF] again if needed.");
+  });
 }
 
 function loadExistingPage() {
