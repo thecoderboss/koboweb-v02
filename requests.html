@@ -6,39 +6,34 @@
     <title>Koboweb v02 Book Requests</title>
     <link rel="stylesheet" href="style.css">
     <style>
-        body { font-family: monospace, Courier, serif; background-color: #fff; color: #000; margin: 4%; font-size: 16px; line-height: 1.4; }
-        .board-container { max-width: 500px; margin: 0 auto; text-align: center; }
-        .board-title { font-weight: bold; font-size: 16px; border-bottom: 2px solid #000; padding-bottom: 5px; margin-bottom: 15px; text-transform: uppercase; }
-        
-        /* Chat Feed Box Layout */
-        .message-feed { border: 2px solid #000; height: 260px; overflow-y: scroll; text-align: left; padding: 8px; background: #fff; margin-bottom: 15px; }
-        .msg-bubble { border-bottom: 1px dashed #000; padding: 6px 0; margin-bottom: 4px; font-size: 14px; }
+        body { font-family: monospace, Courier, serif; background-color: #fff; color: #000; margin: 12px; font-size: 16px; line-height: 1.4; }
+        .board-container { width: 100%; max-width: 500px; margin: 0 auto; text-align: center; }
+        .board-title { font-weight: bold; font-size: 16px; border-bottom: 2px solid #000; padding-bottom: 5px; margin-bottom: 12px; text-transform: uppercase; }
+        .message-feed { border: 2px solid #000; text-align: left; padding: 8px; background: #fff; margin-bottom: 12px; min-height: 80px; }
+        .msg-bubble { border-bottom: 1px dashed #000; padding: 6px 2px; margin-bottom: 4px; font-size: 14px; color: #000; word-wrap: break-word; }
         .msg-user { font-weight: bold; text-decoration: underline; }
-        .msg-time { font-size: 11px; color: #555; float: right; }
-        
-        /* Form Field Layout Inputs */
+        .msg-time { font-size: 11px; color: #333; margin-right: 4px; }
         .input-row { margin-bottom: 10px; text-align: left; }
         .input-label { font-size: 13px; font-weight: bold; display: block; margin-bottom: 3px; }
-        .field-box { width: 95%; padding: 8px; border: 2px solid #000; font-family: monospace; font-size: 15px; background: #fff; }
-        
-        .btn-submit { display: block; width: 100%; text-align: center; padding: 12px 0; background-color: #000; color: #fff; font-weight: bold; font-size: 15px; text-decoration: none; border: 2px solid #000; cursor: pointer; }
-        .btn-submit:active { background-color: #fff; color: #000; }
-        
-        .btn-back { display: inline-block; margin-top: 20px; padding: 10px 16px; background: #fff; border: 2px solid #000; font-weight: bold; text-decoration: none; color: #000; font-size: 14px; }
+        .field-box { width: 100%; box-sizing: border-box; padding: 8px; border: 2px solid #000; font-family: monospace; font-size: 15px; background: #fff; color: #000; }
+        .btn-submit { display: block; width: 100%; text-align: center; padding: 12px 0; background-color: #000; color: #fff !important; font-family: monospace; font-weight: bold; font-size: 15px; border: 2px solid #000; cursor: pointer; }
+        .btn-submit:active { background-color: #fff; color: #000 !important; }
+        #req-status { font-size: 12px; font-weight: bold; border: 2px dashed #000; padding: 6px; margin-bottom: 10px; background: #eee; color: #000; text-align: left; display: none; }
+        .btn-back { display: inline-block; margin-top: 16px; padding: 10px 16px; background: #fff; border: 2px solid #000; font-family: monospace; font-weight: bold; text-decoration: none; color: #000; font-size: 14px; }
     </style>
 </head>
 <body>
 
 <div class="board-container">
-    <div class="board-title">💬 REAL-TIME REQUEST BOARD</div>
-    <p style="font-size: 13px; font-style: italic; margin-bottom: 15px;">Ask for new book additions or series updates below. Feed refreshes on submission.</p>
+    <div class="board-title">&gt; REAL-TIME BOOK REQUEST BOARD &lt;</div>
+    <p style="font-size: 13px; font-style: italic; margin-bottom: 12px;">Ask for new book additions or series updates below. Feed refreshes on submission.</p>
 
-    <!-- LIVE CONVERSATION STREAM FEED -->
     <div class="message-feed" id="chat-stream">
         Loading recent board messages...
     </div>
 
-    <!-- TRANSMIT REQUEST FORM INTERFACE -->
+    <div id="req-status"></div>
+
     <div class="input-row">
         <span class="input-label">&gt; PILOT ALIAS:</span>
         <input type="text" id="user-name" class="field-box" placeholder="KoboUser77" maxlength="15">
@@ -49,35 +44,38 @@
         <input type="text" id="user-msg" class="field-box" placeholder="Please add Percy Jackson Vol 1!" maxlength="80">
     </div>
 
-    <button class="btn-submit" onclick="submitRequestMessage()">🛰️ TRANSMIT MESSAGE</button>
+    <button type="button" class="btn-submit" onclick="submitRequestMessage()">&gt; TRANSMIT MESSAGE &lt;</button>
 
-    <!-- Navigation Footer -->
     <div>
-        <a href="index.html" class="btn-back">🏠 BACK TO CABINET</a>
+        <a href="index.html" class="btn-back">&lt; BACK TO CABINET</a>
     </div>
 </div>
+
 <script>
-        // 🌐 PASTE YOUR UNIQUE SUPABASE CREDS HERE!
-    var SUPABASE_URL = "https://hzcnqfzyehoctkviyfwf.supabase.co"; 
-    var SUPABASE_KEY = "sb_publishable_mEl59NFDbz1V7YS_kO_OTw_4PnkhrNT"; 
+    var SUPABASE_URL = "https" + ":" + "/" + "/" + "hzcnqfzyehoctkviyfwf" + ".supabase" + "." + "co";
+    var SUPABASE_KEY = "sb_publishable_mEl59NFDbz1V7YS_kO_OTw_4PnkhrNT";
+
+    function showReqStatus(msg) {
+        var el = document.getElementById("req-status");
+        el.innerHTML = msg;
+        el.style.display = "block";
+    }
 
     function fetchRequestMessages() {
         var feed = document.getElementById("chat-stream");
-        
         var xhr = new XMLHttpRequest();
-        // This sets up the direct pipeline connection path
         xhr.open("GET", SUPABASE_URL + "/rest/v1/book_requests?select=*&order=created_at.desc&limit=15", true);
-        
         xhr.setRequestHeader("apikey", SUPABASE_KEY);
-        
+        xhr.setRequestHeader("Authorization", "Bearer " + SUPABASE_KEY);
+
         xhr.onreadystatechange = function() {
             if (xhr.readyState === 4) {
                 if (xhr.status === 200 || xhr.status === 201) {
                     var data = JSON.parse(xhr.responseText);
                     var htmlBuffer = "";
-                    
-                    if (data.length === 0) {
-                        feed.innerHTML = "<div style='text-align:center; padding-top:40px; font-style:italic;'>The board is entirely empty. Be the first to type a message!</div>";
+
+                    if (!data || data.length === 0) {
+                        feed.innerHTML = "<div style='text-align:center; padding:20px 0; font-style:italic;'>The board is empty. Be the first to post a request!</div>";
                         return;
                     }
 
@@ -85,18 +83,18 @@
                         var timeStr = "";
                         try {
                             var dateObj = new Date(data[i].created_at);
-                            timeStr = dateObj.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
-                        } catch(e) { timeStr = "--:--"; }
+                            timeStr = dateObj.toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"});
+                        } catch (e) { timeStr = "--:--"; }
 
                         htmlBuffer += "<div class='msg-bubble'>" +
-                            "<span class='msg-time'>" + timeStr + "</span>" +
+                            "<span class='msg-time'>[" + timeStr + "]</span>" +
                             "<span class='msg-user'>" + escapeHtml(data[i].name) + "</span>: " +
                             "<span>" + escapeHtml(data[i].message) + "</span>" +
                             "</div>";
                     }
                     feed.innerHTML = htmlBuffer;
                 } else {
-                    feed.innerHTML = "Gateway Status Code: " + xhr.status + " (Check URL spelling layout)";
+                    feed.innerHTML = "Gateway Status Code: " + xhr.status + " (Check table permissions)";
                 }
             }
         };
@@ -108,37 +106,37 @@
         var msgInput = document.getElementById("user-msg").value.trim();
 
         if (!nameInput || !msgInput) {
-            return alert("Both alias and request fields must be filled!");
+            showReqStatus("! Both Pilot Alias and Book Request fields must be filled.");
+            return;
         }
 
+        showReqStatus("* Transmitting request...");
         var xhr = new XMLHttpRequest();
         xhr.open("POST", SUPABASE_URL + "/rest/v1/book_requests", true);
-        
         xhr.setRequestHeader("apikey", SUPABASE_KEY);
+        xhr.setRequestHeader("Authorization", "Bearer " + SUPABASE_KEY);
         xhr.setRequestHeader("Content-Type", "application/json");
-
-        var payload = JSON.stringify({
-            "name": nameInput,
-            "message": msgInput
-        });
 
         xhr.onreadystatechange = function() {
             if (xhr.readyState === 4) {
-                if (xhr.status >= 200 && xhr.status <= 299) {
+                if (xhr.status >= 200 && xhr.status < 300) {
                     document.getElementById("user-msg").value = "";
-                    fetchRequestMessages(); 
+                    showReqStatus("* Request posted!");
+                    fetchRequestMessages();
                 } else {
-                    alert("Transmission failure. Code: " + xhr.status);
+                    showReqStatus("! Transmission failure. Code: " + xhr.status);
                 }
             }
         };
-        xhr.send(payload);
+        xhr.send(JSON.stringify({ "name": nameInput, "message": msgInput }));
     }
 
     function escapeHtml(str) {
         if (!str) return "";
-        return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     }
 
     fetchRequestMessages();
 </script>
+</body>
+</html>
