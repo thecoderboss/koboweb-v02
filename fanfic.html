@@ -9,101 +9,123 @@
     .fic-box, .fic-box * { color: #000 !important; }
     .terminal-header, .btn-dark { color: #fff !important; }
     .fic-box { border: 3px solid #000; background: #fff; padding: 10px; margin: 15px 0; text-align: left; }
-    .story-feed { border: 2px solid #000; padding: 10px; background: #fff; min-height: 160px; max-height: 340px; overflow-y: auto; margin-bottom: 10px; line-height: 1.5; }
-    .turn-item { border-bottom: 1px dashed #000; padding-bottom: 8px; margin-bottom: 8px; }
-    .turn-author { font-size: 11px; font-weight: bold; }
-    .btn-dark { width: 100%; padding: 10px; background: #000; border: 2px solid #000; font-family: monospace; font-weight: bold; font-size: 14px; cursor: pointer; }
+    .story-feed { border: 2px solid #000; padding: 10px; background: #fff; min-height: 200px; max-height: 360px; overflow-y: auto; margin-bottom: 10px; line-height: 1.45; }
+    .turn-item { border-bottom: 2px solid #000; padding-bottom: 8px; margin-bottom: 10px; }
+    .turn-meta { font-size: 11px; font-weight: bold; margin-bottom: 4px; }
+    .cmt-btn { float: right; font-family: monospace; font-size: 10px; font-weight: bold; border: 1px solid #000; background: #fff; padding: 2px 6px; cursor: pointer; }
+    .cmt-list { margin: 6px 0 0 12px; padding-left: 8px; border-left: 2px solid #000; font-size: 12px; background: #f4f4f4; }
+    .cmt-row { padding: 3px 0; border-bottom: 1px dotted #000; }
+    .btn-dark { width: 100%; padding: 10px; background: #000; border: 2px solid #000; font-family: monospace; font-weight: bold; font-size: 13px; cursor: pointer; margin-bottom: 6px; }
+    .btn-light { width: 100%; padding: 9px; background: #fff; border: 2px solid #000; font-family: monospace; font-weight: bold; font-size: 12px; cursor: pointer; margin-bottom: 6px; }
   </style>
 </head>
 <body>
 
 <div class="cabinet-frame">
-  <div class="nav-header">
-    <a href="index.html" class="btn-back">&lt; Home</a>
+  <div id="create-view">
+    <div class="nav-header">
+      <a href="index.html" class="btn-back">&lt; Home</a>
+    </div>
+    <div class="system-badge">&gt; PRIVATE CO-OP FANFIC STUDIO &lt;</div>
+    <h2>START A SHARED STORY</h2>
+
+    <div class="fic-box">
+      <div class="terminal-header">&gt; UNLISTED STORY SETUP (INVITE-ONLY LINK)</div>
+      <div style="font-size:12px; margin-bottom:8px;">Stories are hidden from public browsing. Only people you share the link with can read, write, or comment!</div>
+      <div class="terminal-line">&gt; STORY TITLE:</div>
+      <input type="text" id="new-title" class="terminal-input" maxlength="40" placeholder="e.g. KoboWar 3">
+      <div class="terminal-line">&gt; TEAM NAME (FOR QUOTEV CREDITS):</div>
+      <input type="text" id="new-team" class="terminal-input" maxlength="30" placeholder="e.g. The E-Ink Syndicate">
+      <div class="terminal-line">&gt; YOUR HANDLE:</div>
+      <input type="text" id="new-author" class="terminal-input" maxlength="16" placeholder="Pilot1">
+      <div class="terminal-line">&gt; OPENING PARAGRAPH:</div>
+      <textarea id="new-opening" rows="3" class="terminal-input" placeholder="Write the opening scene..."></textarea>
+      <button type="button" class="btn-dark" onclick="createStory()">[ CREATE PRIVATE STORY LINK ]</button>
+    </div>
   </div>
 
-  <div class="system-badge">&gt; SECTOR: CO-OP FANFIC STUDIO &lt;</div>
-  <h2>MULTIPLAYER STORY WRITER</h2>
+  <div id="story-view" style="display:none;">
+    <div class="nav-header">
+      <a href="fanfic.html" class="btn-back">&lt; New Story</a>
+    </div>
+    <div class="system-badge" id="story-banner">&gt; STORY &lt;</div>
 
-  <div class="fic-box" id="join-panel">
-    <div class="terminal-header">&gt; JOIN OR START A STORY ROOM</div>
-    <div class="terminal-line">&gt; ROOM CODE (E.G. SPACE01):</div>
-    <input type="text" id="room-in" class="terminal-input" maxlength="16" placeholder="DRAGON99">
-    <div class="terminal-line">&gt; YOUR WRITER HANDLE:</div>
-    <input type="text" id="author-in" class="terminal-input" maxlength="16" placeholder="Pilot1">
-    <button type="button" class="btn-dark" onclick="joinRoom()">[ ENTER STORY ROOM ]</button>
-  </div>
+    <div class="fic-box">
+      <div class="terminal-header">&gt; SHAREABLE INVITE LINK (UNLISTED)</div>
+      <input type="text" id="share-url" class="terminal-input" readonly style="font-size:11px; margin-bottom:0;">
+    </div>
 
-  <div class="fic-box" id="studio-panel" style="display:none;">
-    <div class="terminal-header" id="room-banner">&gt; ROOM: LOADING...</div>
-    <div class="story-feed" id="story-feed"><em>No paragraphs yet. Write the opening scene below!</em></div>
+    <div class="fic-box">
+      <div class="terminal-header">&gt; LIVE STORY FEED (2.5s SYNC)</div>
+      <div class="story-feed" id="story-feed"><em>Loading story...</em></div>
 
-    <div class="terminal-line">&gt; ADD NEXT PARAGRAPH / DIALOGUE:</div>
-    <textarea id="para-in" rows="4" class="terminal-input" placeholder="Write the next part of the story..."></textarea>
-    <button type="button" class="btn-dark" onclick="postTurn()">[ PUBLISH PARAGRAPH TO ROOM ]</button>
-    <div id="fic-status" style="font-size:11px; font-weight:bold; margin-top:6px;">* Syncing every 8s (E-Ink friendly)</div>
+      <div id="reply-banner" style="display:none; border:2px dashed #000; padding:6px; margin-bottom:6px; font-size:11px; font-weight:bold; background:#eee;">
+        <span id="reply-lbl">Commenting on #1</span>
+        <button type="button" class="cmt-btn" onclick="cancelReply()">[ X ]</button>
+      </div>
+
+      <div class="terminal-line">&gt; YOUR HANDLE:</div>
+      <input type="text" id="author-in" class="terminal-input" maxlength="16" placeholder="Pilot1">
+
+      <div class="terminal-line" id="input-lbl">&gt; ADD NEXT PARAGRAPH:</div>
+      <textarea id="para-in" rows="4" class="terminal-input" placeholder="Continue the story or tap [+ Comment] on any paragraph..."></textarea>
+      <button type="button" class="btn-dark" id="submit-btn" onclick="postTurn()">[ POST TO STORY ]</button>
+      <button type="button" class="btn-light" onclick="exportForQuotev()">[ FINISH &amp; EXPORT FOR QUOTEV ]</button>
+      <div id="fic-status" style="font-size:11px; font-weight:bold; margin-top:4px;">* Real-time sync active (2.5s)</div>
+    </div>
+
+    <div class="fic-box" id="quotev-box" style="display:none;">
+      <div class="terminal-header">&gt; QUOTEV MANUSCRIPT EXPORT</div>
+      <div style="font-size:12px; margin-bottom:6px;">Copy the compiled story below (comments automatically excluded) and paste it into Quotev under your team name:</div>
+      <textarea id="quotev-out" rows="8" class="terminal-input" style="font-size:11px;"></textarea>
+      <button type="button" class="btn-dark" onclick="copyQuotevText()">[ COPY MANUSCRIPT ]</button>
+      <a href="https://quotev.com" target="_blank" style="display:block; text-align:center; padding:8px; border:2px solid #000; font-weight:bold; text-decoration:none;">OPEN QUOTEV STORY CREATOR &rarr;</a>
+    </div>
   </div>
 </div>
 
 <script>
 var SB_URL = "https" + ":" + "/" + "/" + "hzcnqfzyehoctkviyfwf" + ".supabase" + "." + "co";
 var SB_KEY = "sb_publishable_mEl59NFDbz1V7YS_kO_OTw_4PnkhrNT";
-var activeRoom = "";
-var writerName = "";
+var activeSlug = "";
+var storyMeta = { title: "Untitled Story", team: "Co-Op Team" };
+var cachedRows = [];
 var lastTurnId = 0;
+var replyTargetId = null;
 
 function escHtml(s) {
   return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
-
-function joinRoom() {
-  var r = document.getElementById("room-in").value.toUpperCase().replace(/[^A-Z0-9_-]/g, "");
-  var a = document.getElementById("author-in").value.trim() || "ANON";
-  if (!r) return;
-  activeRoom = r;
-  writerName = a;
-  document.getElementById("join-panel").style.display = "none";
-  document.getElementById("studio-panel").style.display = "block";
-  document.getElementById("room-banner").textContent = "> ROOM: " + activeRoom + " | WRITER: @" + writerName;
-  fetchTurns();
-  setInterval(fetchTurns, 8000);
+function getStoryParam() {
+  var q = window.location.search.substring(1).split("&");
+  for (var i = 0; i < q.length; i++) {
+    var p = q[i].split("=");
+    if (p[0] === "s") return decodeURIComponent(p[1] || "").toLowerCase().replace(/[^a-z0-9_-]/g, "");
+  }
+  return "";
 }
 
-function fetchTurns() {
-  if (!activeRoom) return;
-  var base = SB_URL.replace(/\/+$/, "");
-  var xhr = new XMLHttpRequest();
-  xhr.open("GET", base + "/rest/v1/story_turns?room_code=eq." + encodeURIComponent(activeRoom) + "&order=id.asc&limit=100", true);
-  xhr.setRequestHeader("apikey", SB_KEY);
-  xhr.setRequestHeader("Authorization", "Bearer " + SB_KEY);
-  xhr.onreadystatechange = function() {
-    if (xhr.readyState === 4 && xhr.status === 200) {
-      var rows = JSON.parse(xhr.responseText) || [];
-      if (rows.length === 0) return;
-      var newestId = rows[rows.length - 1].id;
-      if (newestId === lastTurnId) return; // Skip DOM redraw if nothing changed (prevents E-Ink flicker!)
-      lastTurnId = newestId;
+function createStory() {
+  var title = document.getElementById("new-title").value.trim();
+  var team = document.getElementById("new-team").value.trim() || "Co-Op Team";
+  var author = document.getElementById("new-author").value.trim() || "ANON";
+  var opening = document.getElementById("new-opening").value.trim();
+  if (!title || !opening) return;
 
-      var h = "";
-      for (var i = 0; i < rows.length; i++) {
-        h += "<div class='turn-item'><div class='turn-author'>@" + escHtml(rows[i].author) + ":</div>"
-           + "<div>" + escHtml(rows[i].paragraph).replace(/\n/g, "<br>") + "</div></div>";
-      }
-      var feed = document.getElementById("story-feed");
-      feed.innerHTML = h;
-      feed.scrollTop = feed.scrollHeight;
-    }
-  };
-  xhr.send();
+  var baseSlug = title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 18) || "story";
+  var rand = Math.random().toString(36).substring(2, 6);
+  var slug = baseSlug + "-" + rand;
+
+  // Store title + team metadata in turn_type = 'meta' so no extra DB table is needed
+  var metaPayload = JSON.stringify({ title: title, team: team });
+  sendRow(slug, author, metaPayload, "meta", null, function() {
+    sendRow(slug, author, opening, "story", null, function() {
+      window.location.href = "fanfic.html?s=" + encodeURIComponent(slug);
+    });
+  });
 }
 
-function postTurn() {
-  var box = document.getElementById("para-in");
-  var txt = box.value.trim();
-  if (!txt || !activeRoom) return;
-  box.value = "";
-  document.getElementById("fic-status").textContent = "* Sending paragraph...";
-
+function sendRow(room, author, text, type, targetId, cb) {
   var base = SB_URL.replace(/\/+$/, "");
   var xhr = new XMLHttpRequest();
   xhr.open("POST", base + "/rest/v1/story_turns", true);
@@ -111,12 +133,134 @@ function postTurn() {
   xhr.setRequestHeader("Authorization", "Bearer " + SB_KEY);
   xhr.setRequestHeader("Content-Type", "application/json");
   xhr.onreadystatechange = function() {
-    if (xhr.readyState === 4) {
-      document.getElementById("fic-status").textContent = "* Published! Syncing every 8s.";
-      fetchTurns();
+    if (xhr.readyState === 4 && cb) cb();
+  };
+  xhr.send(JSON.stringify({
+    room_code: room,
+    author: author,
+    paragraph: text,
+    turn_type: type,
+    target_id: targetId
+  }));
+}
+
+function startComment(turnId, author) {
+  replyTargetId = turnId;
+  document.getElementById("reply-banner").style.display = "block";
+  document.getElementById("reply-lbl").textContent = "> COMMENTING ON @" + author + "'S PARAGRAPH (#" + turnId + ")";
+  document.getElementById("input-lbl").textContent = "> WRITE COMMENT:";
+  document.getElementById("submit-btn").textContent = "[ POST COMMENT ]";
+  document.getElementById("para-in").focus();
+}
+
+function cancelReply() {
+  replyTargetId = null;
+  document.getElementById("reply-banner").style.display = "none";
+  document.getElementById("input-lbl").textContent = "> ADD NEXT PARAGRAPH:";
+  document.getElementById("submit-btn").textContent = "[ POST TO STORY ]";
+}
+
+function postTurn() {
+  var box = document.getElementById("para-in");
+  var txt = box.value.trim();
+  var author = document.getElementById("author-in").value.trim() || "ANON";
+  if (!txt || !activeSlug) return;
+  box.value = "";
+  document.getElementById("fic-status").textContent = "* Publishing...";
+
+  var type = replyTargetId ? "comment" : "story";
+  var target = replyTargetId;
+  cancelReply();
+
+  sendRow(activeSlug, author, txt, type, target, function() {
+    document.getElementById("fic-status").textContent = "* Live! Syncing every 2.5s.";
+    fetchTurns();
+  });
+}
+
+function fetchTurns() {
+  if (!activeSlug) return;
+  var base = SB_URL.replace(/\/+$/, "");
+  var xhr = new XMLHttpRequest();
+  xhr.open("GET", base + "/rest/v1/story_turns?room_code=eq." + encodeURIComponent(activeSlug) + "&order=id.asc&limit=250", true);
+  xhr.setRequestHeader("apikey", SB_KEY);
+  xhr.setRequestHeader("Authorization", "Bearer " + SB_KEY);
+  xhr.onreadystatechange = function() {
+    if (xhr.readyState === 4 && xhr.status === 200) {
+      var rows = JSON.parse(xhr.responseText) || [];
+      if (rows.length === 0) return;
+      var newest = rows[rows.length - 1].id;
+      if (newest === lastTurnId) return;
+      lastTurnId = newest;
+      cachedRows = rows;
+
+      var stories = [], commentsByTarget = {};
+      for (var i = 0; i < rows.length; i++) {
+        var r = rows[i];
+        if (r.turn_type === "meta") {
+          try { storyMeta = JSON.parse(r.paragraph); } catch (e) {}
+          document.title = storyMeta.title + " // Co-Op Fanfic";
+          document.getElementById("story-banner").textContent = "> " + storyMeta.title.toUpperCase() + " (TEAM: " + storyMeta.team.toUpperCase() + ") <";
+        } else if (r.turn_type === "comment" && r.target_id) {
+          if (!commentsByTarget[r.target_id]) commentsByTarget[r.target_id] = [];
+          commentsByTarget[r.target_id].push(r);
+        } else {
+          stories.push(r);
+        }
+      }
+
+      var h = "";
+      for (var j = 0; j < stories.length; j++) {
+        var st = stories[j];
+        h += "<div class='turn-item'><div class='turn-meta'>@" + escHtml(st.author)
+           + " <button type='button' class='cmt-btn' onclick=\"startComment(" + st.id + ",'" + escHtml(st.author) + "')\">+ Comment</button></div>"
+           + "<div>" + escHtml(st.paragraph).replace(/\n/g, "<br>") + "</div>";
+        var cmts = commentsByTarget[st.id];
+        if (cmts && cmts.length > 0) {
+          h += "<div class='cmt-list'>";
+          for (var c = 0; c < cmts.length; c++) {
+            h += "<div class='cmt-row'><strong>@" + escHtml(cmts[c].author) + ":</strong> " + escHtml(cmts[c].paragraph) + "</div>";
+          }
+          h += "</div>";
+        }
+        h += "</div>";
+      }
+      var feed = document.getElementById("story-feed");
+      feed.innerHTML = h || "<em>No paragraphs yet.</em>";
+      feed.scrollTop = feed.scrollHeight;
     }
   };
-  xhr.send(JSON.stringify({ room_code: activeRoom, author: writerName, paragraph: txt }));
+  xhr.send();
+}
+
+function exportForQuotev() {
+  var paras = [], authors = {}, authorList = [];
+  for (var i = 0; i < cachedRows.length; i++) {
+    var r = cachedRows[i];
+    if (r.turn_type === "story") {
+      paras.push(r.paragraph);
+      if (!authors[r.author]) { authors[r.author] = 1; authorList.push("@" + r.author); }
+    }
+  }
+  var header = storyMeta.title.toUpperCase() + "\nWritten by Team: " + storyMeta.team + "\nContributors: " + authorList.join(", ") + "\n----------------------------------------\n\n";
+  document.getElementById("quotev-out").value = header + paras.join("\n\n");
+  document.getElementById("quotev-box").style.display = "block";
+}
+
+function copyQuotevText() {
+  var box = document.getElementById("quotev-out");
+  box.select();
+  try { document.execCommand("copy"); } catch (e) {}
+  document.getElementById("fic-status").textContent = "* Copied Quotev manuscript to clipboard!";
+}
+
+activeSlug = getStoryParam();
+if (activeSlug) {
+  document.getElementById("create-view").style.display = "none";
+  document.getElementById("story-view").style.display = "block";
+  document.getElementById("share-url").value = window.location.href;
+  fetchTurns();
+  setInterval(fetchTurns, 2500);
 }
 </script>
 </body>
