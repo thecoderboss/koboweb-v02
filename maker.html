@@ -9,14 +9,14 @@
     .suggestion-terminal, .suggestion-terminal * { color: #000; }
     .terminal-header { color: #fff !important; }
     .step-help { font-size: 12px; margin: 0 0 8px 0; line-height: 1.35; }
-    .btn-row { display: block; margin-bottom: 10px; text-align: justify; }
+    .btn-row { display: block; margin-bottom: 8px; text-align: justify; }
     .btn-row button {
       display: inline-block;
       width: 31.5%;
-      padding: 10px 4px;
+      padding: 9px 4px;
       font-family: monospace;
       font-weight: bold;
-      font-size: 12px;
+      font-size: 11px;
       border: 2px solid #000;
       background: #fff;
       color: #000;
@@ -25,10 +25,14 @@
       box-sizing: border-box;
     }
     .btn-row.two-col button { width: 48.5%; }
+    .btn-row.four-col button { width: 23.5%; }
+    .btn-row.five-col button { width: 18.8%; font-size: 10px; padding: 7px 2px; }
     .btn-row button.dark { background: #000; color: #fff !important; }
     .btn-row button:active { background: #000; color: #fff !important; }
     #preview-frame { border: 3px solid #000; padding: 10px; margin: 10px 0; text-align: left; background: #fff; color: #000; min-height: 80px; }
     #status-msg { font-size: 12px; font-weight: bold; border: 2px dashed #000; padding: 8px; margin-bottom: 10px; background: #eee; color: #000; text-align: left; }
+    #ai-approval-box { display: none; border: 3px solid #000; padding: 10px; margin: 8px 0; background: #f4f4f4; }
+    #community-bar { font-size: 11px; border: 2px solid #000; padding: 8px; margin-bottom: 10px; background: #fff; text-align: left; }
   </style>
 </head>
 <body>
@@ -39,25 +43,21 @@
     <a href="sites.html" class="btn-back" style="float:right;">Browse User Sites &gt;</a>
   </div>
 
-  <div class="system-badge">&gt; SECTOR: SUBPAGE MAKER &lt;</div>
-  <h2>CREATE YOUR OWN SUBPAGE</h2>
+  <div class="system-badge">&gt; SECTOR: MULTI-FILE SITE MAKER v2 &lt;</div>
+  <h2>BUILD &amp; HOST YOUR KOBO SITE</h2>
 
-  <div class="terminal-box">
-    <div class="terminal-line">&gt; HOW THIS WORKS:</div>
-    <div class="terminal-line">1. PICK A PAGE ID + PASSWORD PIN</div>
-    <div class="terminal-line">2. GENERATE WITH AI OR EDIT HTML</div>
-    <div class="terminal-line">3. TEST IN PREVIEW &amp; PUBLISH LIVE!</div>
+  <div id="community-bar">
+    <strong>&gt; FRESH FROM THE COMMUNITY:</strong> <span id="recent-sites">Loading live directory...</span>
   </div>
 
-  <!-- STEP 1 -->
   <div class="suggestion-terminal">
-    <div class="terminal-header">&gt; STEP 1: NAME YOUR PAGE &amp; SET A PIN</div>
-    <div class="step-help">Choose a short ID for your page link and a PIN so nobody else can edit or overwrite it later.</div>
+    <div class="terminal-header">&gt; STEP 1: SITE ADDRESS &amp; SECRET PIN</div>
+    <div class="step-help">Your site publishes live to <strong>koboweb-sites.thecoderboss.workers.dev/your-id</strong> with unlimited pages!</div>
 
     <div class="terminal-line">&gt; PAGE ID (LETTERS/NUMBERS, NO SPACES):</div>
     <input type="text" id="pg-slug" class="terminal-input" maxlength="20" placeholder="ID here">
 
-    <div class="terminal-line">&gt; PAGE TITLE (SHOWN AT TOP OF YOUR SITE):</div>
+    <div class="terminal-line">&gt; SITE TITLE (SHOWN AT TOP OF YOUR SITE):</div>
     <input type="text" id="pg-title" class="terminal-input" maxlength="40" placeholder="Title here">
 
     <div class="terminal-line">&gt; YOUR NICKNAME / HANDLE:</div>
@@ -66,45 +66,81 @@
     <div class="terminal-line">&gt; SECRET EDIT PIN (REQUIRED TO SAVE OR EDIT):</div>
     <input type="text" id="pg-pin" class="terminal-input" maxlength="12" placeholder="1234">
 
-    <button type="button" class="btn-terminal-submit" style="min-height:38px; font-size:12px; background:#fff; color:#000;" onclick="loadExistingPage()">ALREADY MADE A PAGE? LOAD IT TO EDIT</button>
+    <button type="button" class="btn-terminal-submit" style="min-height:38px; font-size:12px; background:#fff; color:#000;" onclick="loadExistingPage(false)">ALREADY MADE A SITE? LOAD IT TO EDIT</button>
   </div>
 
-  <!-- STEP 2 -->
   <div class="suggestion-terminal">
-    <div class="terminal-header">&gt; STEP 2: BUILD WITH AI OR WRITE HTML</div>
-    <div class="step-help">Describe what you want and let AI write the code, load the starter template, or edit the HTML skeleton below.</div>
+    <div class="terminal-header">&gt; STEP 2: MULTI-FILE EDITOR &amp; AI CO-PILOT</div>
+    <div class="step-help">Switch between pages below, use 1-tap Kobo snippets, or let AI draft code (with Ask-First approval!).</div>
 
-    <div class="terminal-line">&gt; OPTION A - DESCRIBE YOUR PAGE FOR AI:</div>
-    <input type="text" id="ai-prompt" class="terminal-input" placeholder="e.g. A space station diary with ASCII art">
-    <div class="btn-row">
-      <button type="button" class="dark" onclick="generateWithAI()">ASK AI TO BUILD IT</button>
-      <button type="button" onclick="continueAICode()">CONTINUE CUT-OFF</button>
-      <button type="button" onclick="loadStarterTemplate()">STARTER TEMPLATE</button>
+    <div class="terminal-line">&gt; SELECT FILE TO EDIT:</div>
+    <div class="btn-row four-col" id="file-tabs">
+      <button type="button" id="tab-index.html" class="dark" onclick="switchFile('index.html')">index.html</button>
+      <button type="button" id="tab-about.html" onclick="switchFile('about.html')">about.html</button>
+      <button type="button" id="tab-links.html" onclick="switchFile('links.html')">links.html</button>
+      <button type="button" id="tab-style.css" onclick="switchFile('style.css')">style.css</button>
     </div>
 
-    <div class="terminal-line">&gt; OPTION B - EDIT YOUR HTML CODE DIRECTLY:</div>
+    <div class="terminal-line">&gt; AI ASSISTANT (MODE: <span id="ai-mode-label">ASK FIRST</span>):</div>
+    <input type="text" id="ai-prompt" class="terminal-input" placeholder="e.g. A sci-fi reading log with ASCII art">
+    <div class="btn-row">
+      <button type="button" class="dark" onclick="generateWithAI()">ASK AI TO BUILD</button>
+      <button type="button" onclick="continueAICode()">CONTINUE CUT-OFF</button>
+      <button type="button" onclick="toggleAIMode()">TOGGLE ASK/AUTO</button>
+    </div>
+
+    <div id="ai-approval-box">
+      <div style="font-size:12px; font-weight:bold; margin-bottom:6px;">&gt; AI WANTS TO UPDATE <span id="ai-target-file">index.html</span>. ALLOW?</div>
+      <div class="btn-row two-col" style="margin-bottom:0;">
+        <button type="button" class="dark" onclick="approveAI()">[ APPROVE &amp; APPLY ]</button>
+        <button type="button" onclick="denyAI()">[ DENY ]</button>
+      </div>
+    </div>
+
+    <div class="terminal-line">&gt; 1-TAP KOBO SNIPPETS (NO KEYBOARD NEEDED):</div>
+    <div class="btn-row five-col">
+      <button type="button" onclick="insertSnippet('clicker')">+ Clicker</button>
+      <button type="button" onclick="insertSnippet('invert')">+ Flasher</button>
+      <button type="button" onclick="insertSnippet('guestbook')">+ Guestbook</button>
+      <button type="button" onclick="insertSnippet('link')">+ Sub-Link</button>
+      <button type="button" onclick="loadStarterTemplate()">Templates</button>
+    </div>
+
+    <div class="terminal-line">&gt; EDITING: <strong id="active-file-name">index.html</strong></div>
     <textarea id="code-box" rows="11" class="terminal-input" style="font-size:12px;"></textarea>
   </div>
 
-  <!-- STEP 3 -->
   <div class="suggestion-terminal">
-    <div class="terminal-header">&gt; STEP 3: TEST &amp; PUBLISH TO KOBOWEB</div>
-    <div class="step-help">Tap <strong>TEST PREVIEW</strong> to see how it looks on E-Ink, then tap <strong>PUBLISH PAGE</strong> to put it on the live directory!</div>
+    <div class="terminal-header">&gt; STEP 3: TEST &amp; PUBLISH LIVE</div>
+    <div class="step-help">Test your active page below, then publish all 4 files to your isolated site domain!</div>
 
     <div class="btn-row two-col">
       <button type="button" onclick="renderPreview()">1. TEST PREVIEW</button>
-      <button type="button" class="dark" onclick="publishPage()">2. PUBLISH PAGE</button>
+      <button type="button" class="dark" onclick="publishPage()">2. PUBLISH SITE</button>
     </div>
 
-    <div id="status-msg">* Status: HTML skeleton ready! Edit above, preview, or publish.</div>
+    <div id="status-msg">* Status: Multi-file workspace ready!</div>
 
-    <div class="terminal-line">&gt; LIVE PREVIEW BOX:</div>
+    <div class="terminal-line">&gt; LIVE PREVIEW BOX (<span id="preview-file-label">index.html</span>):</div>
     <div id="preview-frame"></div>
   </div>
 </div>
 <script>
 var SB_URL = "https" + ":" + "/" + "/" + "hzcnqfzyehoctkviyfwf" + ".supabase" + "." + "co";
 var SB_KEY = "sb_publishable_mEl59NFDbz1V7YS_kO_OTw_4PnkhrNT";
+var SITES_HOST = "https" + ":" + "/" + "/" + "koboweb-sites.thecoderboss.workers.dev";
+
+var currentFile = "index.html";
+var aiAskFirst = true;
+var pendingAICode = "";
+var templateIndex = 0;
+
+var siteFiles = {
+  "index.html": "<h1>Welcome to my Kobo Site!</h1>\n<p>Built with the Koboweb Multi-File Maker.</p>\n<p><a href=\"about\">About Me</a> | <a href=\"links\">Cool Links</a></p>",
+  "about.html": "<h1>About Me</h1>\n<p>I browse the web on an E-Ink screen!</p>\n<p><a href=\"index\">&larr; Back Home</a></p>",
+  "links.html": "<h1>My Favorite E-Ink Links</h1>\n<ul>\n  <li><a href=\"index\">Home Page</a></li>\n</ul>",
+  "style.css": "body {\n  font-family: monospace;\n  background: #ffffff;\n  color: #000000;\n  max-width: 700px;\n  margin: 15px auto;\n  padding: 0 12px;\n}\na { color: #000000; font-weight: bold; }"
+};
 
 function setStatus(txt) {
   document.getElementById("status-msg").innerHTML = txt;
@@ -112,18 +148,76 @@ function setStatus(txt) {
 
 function sanitizeHTML(raw) {
   return raw
-    .replace(/<script[\s\S]*?>[\s\S]*?<\/script>/gi, "")
     .replace(/<iframe[\s\S]*?>[\s\S]*?<\/iframe>/gi, "")
-    .replace(/\son\w+\s*=\s*["'][^"']*["']/gi, "")
+    .replace(/<script[^>]+src\s*=[^>]*>[\s\S]*?<\/script>/gi, "")
     .replace(/javascript:/gi, "");
+}
+
+function switchFile(filename) {
+  siteFiles[currentFile] = document.getElementById("code-box").value;
+  currentFile = filename;
+  document.getElementById("code-box").value = siteFiles[currentFile] || "";
+  document.getElementById("active-file-name").textContent = currentFile;
+  document.getElementById("preview-file-label").textContent = currentFile;
+
+  var tabs = ["index.html", "about.html", "links.html", "style.css"];
+  for (var i = 0; i < tabs.length; i++) {
+    var btn = document.getElementById("tab-" + tabs[i]);
+    if (btn) btn.className = (tabs[i] === currentFile) ? "dark" : "";
+  }
+  renderPreview();
+}
+
+function insertSnippet(type) {
+  var box = document.getElementById("code-box");
+  var snip = "";
+  if (type === "clicker") {
+    snip = '\n<div style="border:2px solid #000;padding:10px;margin:10px 0;">\n' +
+           '  <strong>Clicks:</strong> <span id="c">0</span>\n' +
+           '  <button type="button" onclick="var e=document.getElementById(\'c\');e.textContent=Number(e.textContent)+1;">[ +1 CLICK ]</button>\n' +
+           '</div>';
+  } else if (type === "invert") {
+    snip = '\n<button type="button" style="border:2px solid #000;padding:8px;margin:10px 0;" onclick="document.body.style.background=\'#000\';document.body.style.color=\'#fff\';setTimeout(function(){document.body.style.background=\'#fff\';document.body.style.color=\'#000\';},500);">[ FLASH E-INK SCREEN ]</button>';
+  } else if (type === "guestbook") {
+    snip = '\n<div style="border:2px solid #000;padding:10px;margin:10px 0;">\n' +
+           '  <strong>Sign Guestbook:</strong><br>\n' +
+           '  <input type="text" id="gb-in" placeholder="Say hi..." style="border:2px solid #000;padding:4px;">\n' +
+           '  <button type="button" onclick="var g=document.getElementById(\'gb-log\');var i=document.getElementById(\'gb-in\');if(i.value){g.innerHTML+=\'<div>&gt; \'+i.value+\'</div>\';i.value=\'\';}">Post</button>\n' +
+           '  <div id="gb-log" style="margin-top:6px;font-size:12px;"></div>\n' +
+           '</div>';
+  } else if (type === "link") {
+    snip = '\n<p><a href="about">Go to About Page &rarr;</a></p>';
+  }
+  box.value += snip;
+  siteFiles[currentFile] = box.value;
+  renderPreview();
+  setStatus("* Added interactive " + type + " widget to " + currentFile + "!");
+}
+
+
+function loadStarterTemplate() {
+  var title = document.getElementById("pg-title").value || "MY KOBO SITE";
+  var author = document.getElementById("pg-author").value || "PILOT";
+  var templates = [
+    "<h1>" + title + "</h1>\n<p>Welcome to my personal E-Ink site by @" + author + ".</p>\n<p><a href=\"about\">About</a> | <a href=\"links\">Links</a></p>\n<pre style=\"border:1px dashed #000;padding:8px;\">[ KOBO TERMINAL ONLINE ]</pre>",
+    "<h1>" + title + " - Reading Log</h1>\n<ul>\n  <li><strong>Currently Reading:</strong> Dune</li>\n  <li><strong>Finished:</strong> Project Hail Mary</li>\n</ul>\n<p><a href=\"about\">My E-Reader Setup &rarr;</a></p>",
+    "<div style=\"border:3px solid #000;padding:12px;\">\n  <h2 style=\"margin-top:0;\">" + title + "</h2>\n  <p>Minimalist 1-bit E-Ink Homepage.</p>\n  <p><a href=\"links\">Directory &rarr;</a></p>\n</div>"
+  ];
+  var pick = templates[templateIndex % templates.length];
+  templateIndex++;
+  if (currentFile === "style.css") switchFile("index.html");
+  document.getElementById("code-box").value = pick;
+  siteFiles[currentFile] = pick;
+  renderPreview();
+  setStatus("* Loaded starter template #" + templateIndex + "!");
 }
 
 function extractDocumentParts(rawHtml) {
   var clean = sanitizeHTML(rawHtml);
-  var styles = "";
+  var sharedCss = "<style>" + (siteFiles["style.css"] || "").replace(/\bbody\s*\{/gi, "#user-canvas {") + "</style>";
   var styleMatches = clean.match(/<style[\s\S]*?>[\s\S]*?<\/style>/gi);
   if (styleMatches) {
-    styles = styleMatches.join("\n").replace(/\bbody\s*\{/gi, "#user-canvas {");
+    sharedCss += "\n" + styleMatches.join("\n").replace(/\bbody\s*\{/gi, "#user-canvas {");
   }
   var bodyMatch = clean.match(/<body[^>]*>([\s\S]*?)<\/body>/i);
   var bodyContent = bodyMatch ? bodyMatch[1] : clean
@@ -131,65 +225,39 @@ function extractDocumentParts(rawHtml) {
     .replace(/<\/?(html|head|meta|title|body)[^>]*>/gi, "")
     .replace(/<style[\s\S]*?>[\s\S]*?<\/style>/gi, "");
 
-  return styles + "<div id='user-canvas'>" + bodyContent + "</div>";
-}
-
-function loadSkeleton() {
-  document.getElementById("code-box").value =
-    "<!DOCTYPE html>\n" +
-    "<html lang=\"en\">\n" +
-    "<head>\n" +
-    "  <meta charset=\"UTF-8\">\n" +
-    "  <title>My Subpage</title>\n" +
-    "  <style>\n" +
-    "    body {\n" +
-    "      font-family: monospace;\n" +
-    "      background: #fff;\n" +
-    "      color: #000;\n" +
-    "    }\n" +
-    "  </style>\n" +
-    "</head>\n" +
-    "<body>\n" +
-    "  <h1>Hello Kobo!</h1>\n" +
-    "  <p>Write your HTML code here.</p>\n" +
-    "</body>\n" +
-    "</html>";
-  renderPreview();
-}
-
-function loadStarterTemplate() {
-  var title = document.getElementById("pg-title").value || "MY KOBO SUBPAGE";
-  var author = document.getElementById("pg-author").value || "PILOT";
-  document.getElementById("code-box").value =
-    "<!DOCTYPE html>\n" +
-    "<html lang=\"en\">\n" +
-    "<head>\n" +
-    "  <meta charset=\"UTF-8\">\n" +
-    "  <title>" + title + "</title>\n" +
-    "  <style>\n" +
-    "    body { font-family: monospace; background: #fff; color: #000; }\n" +
-    "    .card { border: 3px solid #000; padding: 12px; }\n" +
-    "  </style>\n" +
-    "</head>\n" +
-    "<body>\n" +
-    "  <div class=\"card\">\n" +
-    "    <h2 style=\"margin-top:0; border-bottom:2px solid #000;\">" + title + "</h2>\n" +
-    "    <p>Welcome to my custom subpage on Koboweb v02!</p>\n" +
-    "    <pre style=\"border:1px dashed #000; padding:8px;\">  /\\_/\\\n ( o.o )  &lt; E-Ink Ready!\n  &gt; ^ &lt;</pre>\n" +
-    "    <p><strong>Created by:</strong> @" + author + "</p>\n" +
-    "  </div>\n" +
-    "</body>\n" +
-    "</html>";
-  renderPreview();
-  setStatus("* Loaded starter template! Edit above or tap [2. PUBLISH PAGE].");
+  return sharedCss + "<div id='user-canvas'>" + bodyContent + "</div>";
 }
 
 function renderPreview() {
-  var raw = document.getElementById("code-box").value;
+  siteFiles[currentFile] = document.getElementById("code-box").value;
+  if (currentFile === "style.css") {
+    document.getElementById("preview-frame").innerHTML = "<em>Editing shared style.css — switch to index.html to preview styles!</em>";
+    return;
+  }
+  var raw = siteFiles[currentFile] || "";
   document.getElementById("preview-frame").innerHTML = raw.trim()
     ? extractDocumentParts(raw)
     : "<em>Nothing to preview yet.</em>";
-  setStatus("* Preview updated!");
+  setStatus("* Preview updated for " + currentFile + "!");
+}
+function toggleAIMode() {
+  aiAskFirst = !aiAskFirst;
+  document.getElementById("ai-mode-label").textContent = aiAskFirst ? "ASK FIRST" : "AUTO-APPLY";
+  setStatus("* AI permission mode set to: " + (aiAskFirst ? "ASK FIRST" : "AUTO-APPLY"));
+}
+
+function approveAI() {
+  document.getElementById("code-box").value = pendingAICode;
+  siteFiles[currentFile] = pendingAICode;
+  document.getElementById("ai-approval-box").style.display = "none";
+  renderPreview();
+  setStatus("* Approved & applied AI code to " + currentFile + "!");
+}
+
+function denyAI() {
+  pendingAICode = "";
+  document.getElementById("ai-approval-box").style.display = "none";
+  setStatus("* Denied AI changes. Your original code was kept.");
 }
 
 function callAI(promptText, onSuccess) {
@@ -199,42 +267,38 @@ function callAI(promptText, onSuccess) {
   xhr.setRequestHeader("Content-Type", "application/json");
   xhr.setRequestHeader("apikey", SB_KEY);
   xhr.setRequestHeader("Authorization", "Bearer " + SB_KEY);
-
   xhr.onreadystatechange = function() {
     if (xhr.readyState === 4) {
       if (xhr.status === 200 && xhr.responseText) {
         try {
           var data = JSON.parse(xhr.responseText);
-          if (data.html) {
-            onSuccess(data.html);
-          } else {
-            setStatus("! AI returned empty response: " + (data.error || "unknown"));
-          }
-        } catch (e) {
-          setStatus("! Bad JSON from Supabase function.");
-        }
-      } else {
-        setStatus("! AI Error (HTTP " + xhr.status + ")");
-      }
+          if (data.html) onSuccess(data.html);
+          else setStatus("! AI returned empty response: " + (data.error || "unknown"));
+        } catch (e) { setStatus("! Bad JSON from AI function."); }
+      } else { setStatus("! AI Error (HTTP " + xhr.status + ")"); }
     }
   };
   xhr.send(JSON.stringify({ prompt: promptText }));
 }
+
 function generateWithAI() {
   var idea = document.getElementById("ai-prompt").value.trim();
-  if (!idea) { setStatus("! Type what kind of page you want in Option A first!"); return; }
-  setStatus("* Asking Pollinations AI to build your page... please wait...");
-
-  var sysPrompt = "Write a compact, complete HTML5 document (<!DOCTYPE html><html><head><title>" + idea + "</title></head><body>...</body></html>) for a black-and-white Kobo e-reader. DO NOT use a <style> tag—use short inline style='' attributes with #000 borders, #fff background, monospace font, and fun ASCII art so it stays under 800 characters and never cuts off. No <script> tags. Topic: " + idea + ". Reply with ONLY raw HTML.";
-
+  if (!idea) { setStatus("! Describe what you want in Option A first!"); return; }
+  if (currentFile === "style.css") switchFile("index.html");
+  setStatus("* Asking AI to draft " + currentFile + "...");
+  var sysPrompt = "Write compact HTML body content (no <html>/<body>/<style>/<script> tags) for a black-and-white Kobo e-reader page named " + currentFile + ". Use inline style='' with #000 borders, #fff background, monospace font, and ASCII art. Keep under 750 chars. Topic: " + idea + ". Reply with ONLY raw HTML.";
   callAI(sysPrompt, function(rawText) {
-    var code = rawText.replace(/```html/gi, "").replace(/```/g, "").trim();
-    document.getElementById("code-box").value = sanitizeHTML(code);
-    renderPreview();
-    if (code.toLowerCase().indexOf("</html>") === -1) {
-      setStatus("! AI hit length limit—tap [CONTINUE CUT-OFF] to finish the rest!");
+    var code = sanitizeHTML(rawText.replace(/```html/gi, "").replace(/```/g, "").trim());
+    if (aiAskFirst) {
+      pendingAICode = code;
+      document.getElementById("ai-target-file").textContent = currentFile;
+      document.getElementById("ai-approval-box").style.display = "block";
+      setStatus("* AI finished drafting! Tap [APPROVE & APPLY] or [DENY] above.");
     } else {
-      setStatus("* AI finished! Edit the code or tap [2. PUBLISH PAGE].");
+      document.getElementById("code-box").value = code;
+      siteFiles[currentFile] = code;
+      renderPreview();
+      setStatus("* AI updated " + currentFile + "!");
     }
   });
 }
@@ -242,25 +306,24 @@ function generateWithAI() {
 function continueAICode() {
   var current = document.getElementById("code-box").value;
   if (!current.trim()) { setStatus("! Nothing in the code box to continue!"); return; }
-  setStatus("* Asking AI to finish the rest of the HTML...");
-
+  setStatus("* Asking AI to finish the rest...");
   var tail = current.slice(-250);
-  var contPrompt = "Continue this cut-off HTML code starting from the exact next character until </html>. No markdown backticks, no explanations. Here is the end of the cut-off code:\n" + tail;
-
+  var contPrompt = "Continue this cut-off HTML snippet starting from the exact next character. No markdown backticks, no explanations:\n" + tail;
   callAI(contPrompt, function(rawText) {
-    var more = rawText.replace(/```html/gi, "").replace(/```/g, "");
-    document.getElementById("code-box").value = sanitizeHTML(current + more);
+    var more = sanitizeHTML(rawText.replace(/```html/gi, "").replace(/```/g, ""));
+    document.getElementById("code-box").value = current + more;
+    siteFiles[currentFile] = document.getElementById("code-box").value;
     renderPreview();
-    setStatus("* Continued! Check the preview or tap [CONTINUE CUT-OFF] again if needed.");
+    setStatus("* Continued! Check preview or tap [CONTINUE CUT-OFF] again.");
   });
 }
 
-function loadExistingPage() {
+function loadExistingPage(isRemix) {
   var slug = document.getElementById("pg-slug").value.toLowerCase().replace(/[^a-z0-9_-]/g, "");
   var pin = document.getElementById("pg-pin").value.trim();
-  if (!slug || !pin) { setStatus("! Enter your Page ID and Secret Edit PIN in Step 1 first."); return; }
-
-  setStatus("* Looking up '" + slug + "'...");
+  if (!slug) { setStatus("! Enter a Page ID in Step 1 first."); return; }
+  if (!isRemix && !pin) { setStatus("! Enter your Secret Edit PIN in Step 1 first."); return; }
+  setStatus("* Loading '" + slug + "'...");
   var base = SB_URL.replace(/\/+$/, "");
   var xhr = new XMLHttpRequest();
   xhr.open("GET", base + "/rest/v1/user_pages?slug=eq." + encodeURIComponent(slug) + "&select=*", true);
@@ -269,31 +332,45 @@ function loadExistingPage() {
   xhr.onreadystatechange = function() {
     if (xhr.readyState === 4 && xhr.status === 200) {
       var rows = JSON.parse(xhr.responseText);
-      if (!rows || rows.length === 0) { setStatus("! No page found with ID '" + slug + "'."); return; }
-      if (rows[0].pin !== pin) { setStatus("! Wrong PIN for '" + slug + "'!"); return; }
-      document.getElementById("pg-title").value = rows[0].title || "";
-      document.getElementById("pg-author").value = rows[0].author || "";
-      document.getElementById("code-box").value = rows[0].html_code || "";
-      renderPreview();
-      setStatus("* Loaded '" + slug + "'! Make your edits and tap [2. PUBLISH PAGE].");
+      if (!rows || rows.length === 0) { setStatus("! No site found with ID '" + slug + "'."); return; }
+      if (!isRemix && rows[0].pin !== pin) { setStatus("! Wrong PIN for '" + slug + "'!"); return; }
+      var rawCode = rows[0].html_code || "";
+      if (rawCode.indexOf('{"__kobofiles":') === 0) {
+        try { var parsed = JSON.parse(rawCode); if (parsed.files) siteFiles = parsed.files; } catch (e) {}
+      } else { siteFiles["index.html"] = rawCode; }
+      if (isRemix) {
+        document.getElementById("pg-slug").value = slug + "-remix";
+        document.getElementById("pg-title").value = (rows[0].title || slug) + " (Remix)";
+        setStatus("* Remixed '" + slug + "'! Pick a new Page ID & PIN, then publish.");
+      } else {
+        document.getElementById("pg-title").value = rows[0].title || "";
+        document.getElementById("pg-author").value = rows[0].author || "";
+        setStatus("* Loaded '" + slug + "'! Edit any file tab and tap [2. PUBLISH SITE].");
+      }
+      switchFile("index.html");
     }
   };
   xhr.send();
 }
 
 function publishPage() {
+  siteFiles[currentFile] = document.getElementById("code-box").value;
   var slug = document.getElementById("pg-slug").value.toLowerCase().replace(/[^a-z0-9_-]/g, "");
   var title = document.getElementById("pg-title").value.trim();
   var author = document.getElementById("pg-author").value.trim() || "ANON";
   var pin = document.getElementById("pg-pin").value.trim();
-  var htmlCode = sanitizeHTML(document.getElementById("code-box").value.trim());
-
-  if (!slug || slug.length < 2) { setStatus("! Step 1 missing: Enter a Page ID (at least 2 letters/numbers)."); return; }
-  if (!title) { setStatus("! Step 1 missing: Enter a Page Title."); return; }
+  if (!slug || slug.length < 2) { setStatus("! Step 1 missing: Enter a Page ID (2+ letters/numbers)."); return; }
+  if (!title) { setStatus("! Step 1 missing: Enter a Site Title."); return; }
   if (!pin) { setStatus("! Step 1 missing: Enter a Secret Edit PIN."); return; }
-  if (!htmlCode) { setStatus("! Step 2 missing: Your HTML code box is empty!"); return; }
 
-  setStatus("* Publishing '" + title + "' to Koboweb...");
+  var cleanFiles = {
+    "index.html": sanitizeHTML(siteFiles["index.html"] || ""),
+    "about.html": sanitizeHTML(siteFiles["about.html"] || ""),
+    "links.html": sanitizeHTML(siteFiles["links.html"] || ""),
+    "style.css": (siteFiles["style.css"] || "").replace(/<\/style>/gi, "")
+  };
+  var packedPayload = JSON.stringify({ __kobofiles: 1, files: cleanFiles });
+  setStatus("* Publishing '" + title + "' to isolated user host...");
   var base = SB_URL.replace(/\/+$/, "");
 
   var chk = new XMLHttpRequest();
@@ -304,11 +381,7 @@ function publishPage() {
     if (chk.readyState === 4 && chk.status === 200) {
       var rows = JSON.parse(chk.responseText);
       var isUpdate = rows && rows.length > 0;
-      if (isUpdate && rows[0].pin !== pin) {
-        setStatus("! Page ID '" + slug + "' is already taken! Use a different ID or enter the right PIN.");
-        return;
-      }
-
+      if (isUpdate && rows[0].pin !== pin) { setStatus("! Page ID '" + slug + "' is taken! Pick a new ID or enter the right PIN."); return; }
       var saveReq = new XMLHttpRequest();
       var method = isUpdate ? "PATCH" : "POST";
       var endpoint = isUpdate ? (base + "/rest/v1/user_pages?slug=eq." + encodeURIComponent(slug)) : (base + "/rest/v1/user_pages");
@@ -319,19 +392,45 @@ function publishPage() {
       saveReq.onreadystatechange = function() {
         if (saveReq.readyState === 4) {
           if (saveReq.status >= 200 && saveReq.status < 300) {
-            setStatus("* LIVE! View your page here: <a href='sites.html?u=" + slug + "'>sites.html?u=" + slug + "</a>");
-          } else {
-            setStatus("! Failed to publish. Check Supabase table permissions.");
-          }
+            var liveUrl = SITES_HOST + "/" + slug;
+            setStatus("* LIVE ON SEPARATE DOMAIN! Visit: <a href='" + liveUrl + "'>" + liveUrl + "</a>");
+            loadRecentSites();
+          } else { setStatus("! Failed to publish. Check Supabase permissions."); }
         }
       };
-      saveReq.send(JSON.stringify({ slug: slug, title: title, author: author, pin: pin, html_code: htmlCode }));
+      saveReq.send(JSON.stringify({ slug: slug, title: title, author: author, pin: pin, html_code: packedPayload }));
     }
   };
   chk.send();
 }
 
-loadSkeleton();
+function loadRecentSites() {
+  var base = SB_URL.replace(/\/+$/, "");
+  var xhr = new XMLHttpRequest();
+  xhr.open("GET", base + "/rest/v1/user_pages?select=slug,title&order=updated_at.desc&limit=4", true);
+  xhr.setRequestHeader("apikey", SB_KEY);
+  xhr.setRequestHeader("Authorization", "Bearer " + SB_KEY);
+  xhr.onreadystatechange = function() {
+    if (xhr.readyState === 4 && xhr.status === 200) {
+      try {
+        var rows = JSON.parse(xhr.responseText);
+        if (!rows || rows.length === 0) { document.getElementById("recent-sites").textContent = "None yet — be the first!"; return; }
+        var links = [];
+        for (var i = 0; i < rows.length; i++) links.push("<a href='" + SITES_HOST + "/" + rows[i].slug + "'>" + (rows[i].title || rows[i].slug) + "</a>");
+        document.getElementById("recent-sites").innerHTML = links.join(" | ");
+      } catch (e) {}
+    }
+  };
+  xhr.send();
+}
+
+document.getElementById("code-box").value = siteFiles["index.html"];
+renderPreview();
+loadRecentSites();
+if (window.location.search.indexOf("remix=") !== -1) {
+  var m = window.location.search.match(/remix=([a-z0-9_-]+)/i);
+  if (m && m[1]) { document.getElementById("pg-slug").value = m[1]; loadExistingPage(true); }
+}
 </script>
 </body>
 </html>
