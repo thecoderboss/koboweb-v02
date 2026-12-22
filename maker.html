@@ -73,12 +73,11 @@
     <div class="terminal-header">&gt; STEP 2: MULTI-FILE EDITOR &amp; AI CO-PILOT</div>
     <div class="step-help">Switch between pages below, use 1-tap Kobo snippets, or let AI draft code (with Ask-First approval!).</div>
 
-    <div class="terminal-line">&gt; SELECT FILE TO EDIT:</div>
-    <div class="btn-row four-col" id="file-tabs">
-      <button type="button" id="tab-index.html" class="dark" onclick="switchFile('index.html')">index.html</button>
-      <button type="button" id="tab-about.html" onclick="switchFile('about.html')">about.html</button>
-      <button type="button" id="tab-links.html" onclick="switchFile('links.html')">links.html</button>
-      <button type="button" id="tab-style.css" onclick="switchFile('style.css')">style.css</button>
+    <div class="terminal-line">&gt; SELECT OR CREATE FILE TO EDIT:</div>
+    <div id="file-tabs" class="btn-row four-col" style="margin-bottom:4px;"></div>
+    <div class="btn-row two-col">
+      <button type="button" onclick="createNewFile()">[ + NEW FILE ]</button>
+      <button type="button" onclick="deleteCurrentFile()">[ DEL CURRENT FILE ]</button>
     </div>
 
     <div class="terminal-line">&gt; AI ASSISTANT (MODE: <span id="ai-mode-label">ASK FIRST</span>):</div>
@@ -153,20 +152,58 @@ function sanitizeHTML(raw) {
     .replace(/javascript:/gi, "");
 }
 
+function renderFileTabs() {
+  var box = document.getElementById("file-tabs");
+  var h = "";
+  for (var fname in siteFiles) {
+    if (siteFiles.hasOwnProperty(fname)) {
+      var cls = (fname === currentFile) ? "dark" : "";
+      h += "<button type='button' class='" + cls + "' onclick=\"switchFile('" + fname + "')\">" + fname + "</button>";
+    }
+  }
+  box.innerHTML = h;
+}
+
 function switchFile(filename) {
-  siteFiles[currentFile] = document.getElementById("code-box").value;
+  if (siteFiles.hasOwnProperty(currentFile)) {
+    siteFiles[currentFile] = document.getElementById("code-box").value;
+  }
   currentFile = filename;
   document.getElementById("code-box").value = siteFiles[currentFile] || "";
   document.getElementById("active-file-name").textContent = currentFile;
   document.getElementById("preview-file-label").textContent = currentFile;
-
-  var tabs = ["index.html", "about.html", "links.html", "style.css"];
-  for (var i = 0; i < tabs.length; i++) {
-    var btn = document.getElementById("tab-" + tabs[i]);
-    if (btn) btn.className = (tabs[i] === currentFile) ? "dark" : "";
-  }
+  renderFileTabs();
   renderPreview();
 }
+
+function createNewFile() {
+  var raw = prompt("New file name (e.g. games.html or diary.html):");
+  if (!raw) return;
+  var clean = raw.toLowerCase().replace(/[^a-z0-9._-]/g, "");
+  if (!clean) return;
+  if (clean.indexOf(".") === -1) clean += ".html";
+  if (siteFiles.hasOwnProperty(clean)) {
+    switchFile(clean);
+    setStatus("* Switched to existing file '" + clean + "'.");
+    return;
+  }
+  siteFiles[currentFile] = document.getElementById("code-box").value;
+  siteFiles[clean] = "<h1>" + clean + "</h1>\n<p>New page! <a href=\"index\">&larr; Home</a></p>";
+  switchFile(clean);
+  setStatus("* Created '" + clean + "'! Link to it with <a href=\"" + clean.replace(/\.html$/i, "") + "\">.");
+}
+
+function deleteCurrentFile() {
+  if (currentFile === "index.html" || currentFile === "style.css") {
+    setStatus("! Cannot delete core file '" + currentFile + "'.");
+    return;
+  }
+  delete siteFiles[currentFile];
+  currentFile = "index.html";
+  switchFile("index.html");
+  setStatus("* Deleted file and returned to index.html.");
+}
+
 
 function insertSnippet(type) {
   var box = document.getElementById("code-box");
@@ -363,12 +400,14 @@ function publishPage() {
   if (!title) { setStatus("! Step 1 missing: Enter a Site Title."); return; }
   if (!pin) { setStatus("! Step 1 missing: Enter a Secret Edit PIN."); return; }
 
-  var cleanFiles = {
-    "index.html": sanitizeHTML(siteFiles["index.html"] || ""),
-    "about.html": sanitizeHTML(siteFiles["about.html"] || ""),
-    "links.html": sanitizeHTML(siteFiles["links.html"] || ""),
-    "style.css": (siteFiles["style.css"] || "").replace(/<\/style>/gi, "")
-  };
+  var cleanFiles = {};
+  for (var k in siteFiles) {
+    if (siteFiles.hasOwnProperty(k)) {
+      cleanFiles[k] = (k.slice(-4) === ".css")
+        ? (siteFiles[k] || "").replace(/<\/style>/gi, "")
+        : sanitizeHTML(siteFiles[k] || "");
+    }
+  }
   var packedPayload = JSON.stringify({ __kobofiles: 1, files: cleanFiles });
   setStatus("* Publishing '" + title + "' to isolated user host...");
   var base = SB_URL.replace(/\/+$/, "");
@@ -425,6 +464,7 @@ function loadRecentSites() {
 }
 
 document.getElementById("code-box").value = siteFiles["index.html"];
+renderFileTabs();
 renderPreview();
 loadRecentSites();
 if (window.location.search.indexOf("remix=") !== -1) {
