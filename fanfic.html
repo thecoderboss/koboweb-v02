@@ -78,7 +78,8 @@
       <div class="terminal-header">&gt; QUOTEV MANUSCRIPT EXPORT</div>
       <div style="font-size:12px; margin-bottom:6px;">Copy the compiled story below (comments automatically excluded) and paste it into Quotev under your team name:</div>
       <textarea id="quotev-out" rows="8" class="terminal-input" style="font-size:11px;"></textarea>
-      <button type="button" class="btn-dark" onclick="copyQuotevText()">[ COPY MANUSCRIPT ]</button>
+      <button type="button" class="btn-dark" onclick="copyQuotevText()">[ COPY STORY ]</button>
+      <a id="kobo-dl-link" href="#" style="display:block; text-align:center; padding:8px; border:2px solid #000; font-weight:bold; text-decoration:none; margin-bottom:6px;">[ DOWNLOAD .TXT FOR KOBO LIBRARY ]</a>
       <a href="https://quotev.com" target="_blank" style="display:block; text-align:center; padding:8px; border:2px solid #000; font-weight:bold; text-decoration:none;">OPEN QUOTEV STORY CREATOR &rarr;</a>
     </div>
   </div>
@@ -244,8 +245,10 @@ function exportForQuotev() {
   }
   var header = storyMeta.title.toUpperCase() + "\nWritten by Team: " + storyMeta.team + "\nContributors: " + authorList.join(", ") + "\n----------------------------------------\n\n";
   document.getElementById("quotev-out").value = header + paras.join("\n\n");
+  document.getElementById("kobo-dl-link").href = "https" + ":" + "/" + "/" + "koboweb-v02-sites.thecoderboss.workers.dev/export/" + encodeURIComponent(activeSlug) + ".txt";
   document.getElementById("quotev-box").style.display = "block";
 }
+
 
 function copyQuotevText() {
   var box = document.getElementById("quotev-out");
