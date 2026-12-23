@@ -35,22 +35,39 @@
 
 <div class="toolbar">
   <div class="bar-row">
-    <strong>[KOBO-SIM v1.0]</strong>
-    <input type="text" id="url-input" value="index.html" placeholder="Enter URL (e.g. index.html or https://pages.dev)">
+    <strong>[KOBO-SIM v1.1]</strong>
+    <input type="text" id="url-input" value="index.html" placeholder="Enter URL (e.g. index.html, fanfic.html, maker.html)">
     <button onclick="loadPage()">GO / RELOAD</button>
     <button onclick="historyBack()">&lt; BACK</button>
     <button onclick="triggerFlash()">E-INK REFRESH</button>
   </div>
   <div class="bar-row">
+    <span>Quick Test:</span>
+    <button onclick="quickOpen('index.html')">index.html</button>
+    <button onclick="quickOpen('maker.html')">maker.html</button>
+    <button onclick="quickOpen('fanfic.html')">fanfic.html</button>
+    <button onclick="quickOpen('cubecrash3d.html')">cubecrash3d</button>
+  </div>
+  <div class="bar-row">
     <label>Model:
       <select id="model-select" onchange="applyDevice()">
-        <option value="536x724">Clara 2E (6" E-Ink)</option>
-        <option value="632x840" selected>Libra 2 / Libra Colour (7" E-Ink)</option>
-        <option value="720x960">Forma / Sage (8" E-Ink)</option>
+        <option value="300x400|bw">Kobo Mini (5" - 600x800)</option>
+        <option value="300x400|bw">Kobo Touch / Glo (6" - 600x800)</option>
+        <option value="379x512|bw">Kobo Aura (6" - 758x1024)</option>
+        <option value="384x512|bw">Kobo Nia (6" - 758x1024)</option>
+        <option value="536x724|bw">Kobo Glo HD / Clara HD (6" - 1072x1448)</option>
+        <option value="536x724|bw">Kobo Clara 2E / Clara BW (6" - 1072x1448)</option>
+        <option value="536x724|color">Kobo Clara Colour (6" Kaleido 3)</option>
+        <option value="540x720|bw">Kobo Aura H2O / H2O Ed. 2 (6.8" - 1080x1440)</option>
+        <option value="632x840|bw">Kobo Libra H2O / Libra 2 (7" - 1264x1680)</option>
+        <option value="632x840|color" selected>Kobo Libra Colour (7" Kaleido 3)</option>
+        <option value="720x960|bw">Kobo Aura ONE (7.8" - 1404x1872)</option>
+        <option value="720x960|bw">Kobo Forma / Sage (8" - 1440x1920)</option>
+        <option value="702x936|bw">Kobo Elipsa / Elipsa 2E (10.3" - 1404x1872)</option>
       </select>
     </label>
     <button id="btn-bw" class="active" onclick="setScreenMode('bw')">B&amp;W E-INK</button>
-    <button id="btn-color" onclick="setScreenMode('color')">LIBRA COLOUR</button>
+    <button id="btn-color" onclick="setScreenMode('color')">COLOUR</button>
     <button id="btn-raw" onclick="setScreenMode('raw')">RAW LCD</button>
     <button id="btn-kobo-flag" class="active" onclick="toggleKoboParam()">?kobo_test=1: ON</button>
     <button onclick="runCompatAudit()">SCAN KOBO BUGS</button>
@@ -64,7 +81,7 @@
       <span><strong>Kobo</strong> Web Browser (Experimental)</span>
       <span id="chrome-info">Libra 2/Colour | 632x840</span>
     </div>
-    <iframe id="kobo-frame" src="index.html"></iframe>
+    <iframe id="kobo-frame" src="about:blank"></iframe>
   </div>
   <div class="page-btns" title="Kobo Page-Turn Buttons (Scroll Up/Down)">
     <div class="phys-btn" onclick="scrollFrame(-250)"></div>
@@ -73,7 +90,7 @@
 </div>
 
 <div id="audit-log">
-  <div class="ok">&gt; Kobo Simulator ready. Put this file in the same folder as your Koboweb HTML files (or paste a live .pages.dev URL above).</div>
+  <div class="ok">&gt; Kobo Simulator ready.</div>
 </div>
 <script>
   var koboFlag = true;
@@ -81,22 +98,24 @@
   var screenWrap = document.getElementById("screen-wrap");
 
   function applyDevice() {
-    var val = document.getElementById("model-select").value.split("x");
-    var w = parseInt(val[0], 10);
-    var h = parseInt(val[1], 10);
+    var parts = document.getElementById("model-select").value.split("|");
+    var dims = parts[0].split("x");
+    var w = parseInt(dims[0], 10);
+    var h = parseInt(dims[1], 10);
     screenWrap.style.width = w + "px";
     frame.style.height = (h - 28) + "px";
     var label = document.getElementById("model-select").selectedOptions[0].text.split(" (")[0];
     document.getElementById("chrome-info").innerText = label + " | " + w + "x" + h;
-    triggerFlash();
+    if (parts[1]) setScreenMode(parts[1], true);
+    else triggerFlash();
   }
 
-  function setScreenMode(mode) {
+  function setScreenMode(mode, skipFlash) {
     screenWrap.className = "screen-wrap" + (mode === "bw" ? " eink-bw" : (mode === "color" ? " eink-color" : ""));
     document.getElementById("btn-bw").className = (mode === "bw") ? "active" : "";
     document.getElementById("btn-color").className = (mode === "color") ? "active" : "";
     document.getElementById("btn-raw").className = (mode === "raw") ? "active" : "";
-    triggerFlash();
+    if (!skipFlash) triggerFlash();
   }
 
   function toggleKoboParam() {
@@ -114,8 +133,16 @@
     fl.className = "eink-flash flash-anim";
   }
 
+  function quickOpen(page) {
+    document.getElementById("url-input").value = page;
+    loadPage();
+  }
+
   function loadPage() {
     var raw = document.getElementById("url-input").value.trim() || "index.html";
+    if (raw.indexOf("://") === -1 && raw.indexOf(".") === -1 && raw.indexOf("/") === -1) {
+      raw += ".html";
+    }
     if (koboFlag && raw.indexOf("kobo_test=") === -1) {
       raw += (raw.indexOf("?") === -1 ? "?" : "&") + "kobo_test=1";
     }
@@ -141,15 +168,24 @@
     log.innerHTML += "<div class='" + cls + "'>" + txt + "</div>";
   }
 
+  function auditHtmlString(html, flexCount, scrollCount, floatCount) {
+    var issues = 0;
+    if (flexCount > 0) { logMsg("warn", "! Found " + flexCount + " flexbox element(s) — can drop text/buttons on older Kobo WebKit."); issues++; }
+    if (scrollCount > 0) { logMsg("warn", "! Found " + scrollCount + " inner scroll box(es) (overflow-y) — scrambles E-Ink tiles on Clara / Libra."); issues++; }
+    if (floatCount > 0) { logMsg("warn", "! Found " + floatCount + " floated element(s) — can blank out adjacent buttons on Kobo."); issues++; }
+    if (/new\s+FormData\s*\(/.test(html)) { logMsg("warn", "! Uses FormData() — fails silently on older Kobo WebKit; use URL-encoded strings instead."); issues++; }
+    if (/=>/.test(html)) { logMsg("warn", "! Uses ES6 arrow functions (=>) — fine on newer Kobos, risky on older firmware."); issues++; }
+    if (/\b(const|let)\s+/.test(html)) { logMsg("warn", "! Uses const/let — may throw SyntaxError on legacy Kobo firmware; prefer var."); issues++; }
+    if (/[\uD800-\uDBFF][\uDC00-\uDFFF]/.test(html)) { logMsg("warn", "! Contains Unicode emojis — render as missing boxes on Kobo E-Ink fonts."); issues++; }
+    if (issues === 0) logMsg("ok", "&gt; PASS! Zero Kobo layout or JS compatibility traps detected.");
+  }
+
   function runCompatAudit() {
     var log = document.getElementById("audit-log");
     log.innerHTML = "<div><strong>&gt; RUNNING KOBO E-INK COMPATIBILITY SCAN...</strong></div>";
     try {
       var doc = frame.contentDocument || frame.contentWindow.document;
       var html = doc.documentElement.outerHTML;
-      var issues = 0;
-
-      // 1. Check CSS rules & inline styles for Kobo layout breakers
       var allEls = doc.querySelectorAll("*");
       var flexCount = 0, scrollCount = 0, floatCount = 0;
       for (var i = 0; i < allEls.length; i++) {
@@ -158,24 +194,22 @@
         if (cs.overflowY === "scroll" || cs.overflowY === "auto") scrollCount++;
         if (cs.float === "left" || cs.float === "right") floatCount++;
       }
-      if (flexCount > 0) { logMsg("warn", "! Found " + flexCount + " flexbox element(s) — can drop text/buttons on older Kobo WebKit."); issues++; }
-      if (scrollCount > 0) { logMsg("warn", "! Found " + scrollCount + " inner scroll box(es) (overflow-y) — scrambles E-Ink tiles on Clara 2E / Libra Colour."); issues++; }
-      if (floatCount > 0) { logMsg("warn", "! Found " + floatCount + " floated element(s) — can blank out adjacent buttons on Kobo."); issues++; }
-
-      // 2. Check JS patterns in inline scripts
-      if (/new\s+FormData\s*\(/.test(html)) { logMsg("warn", "! Uses FormData() — fails silently on older Kobo WebKit; use URL-encoded strings instead."); issues++; }
-      if (/=>/.test(html)) { logMsg("warn", "! Uses ES6 arrow functions (=>) — fine on newer Kobos, risky on very old firmware."); issues++; }
-      if (/[\uD800-\uDBFF][\uDC00-\uDFFF]/.test(html)) { logMsg("warn", "! Contains Unicode emojis — render as missing boxes on Kobo E-Ink fonts."); issues++; }
-
-      if (issues === 0) {
-        logMsg("ok", "&gt; PASS! Zero Kobo layout or JS compatibility traps detected.");
-      }
+      auditHtmlString(html, flexCount, scrollCount, floatCount);
     } catch (e) {
-      logMsg("warn", "! Cannot inspect cross-origin URL directly due to browser security. Run kobo-sim.html from the same domain or local folder as your HTML files to enable deep DOM scanning!");
+      var targetUrl = document.getElementById("url-input").value.trim();
+      fetch(targetUrl).then(function(r) { return r.text(); }).then(function(src) {
+        var f = (src.match(/display\s*:\s*(inline-)?flex/gi) || []).length;
+        var s = (src.match(/overflow-y\s*:\s*(auto|scroll)/gi) || []).length;
+        var fl = (src.match(/float\s*:\s*(left|right)/gi) || []).length;
+        auditHtmlString(src, f, s, fl);
+      }).catch(function() {
+        logMsg("warn", "! Target site blocks cross-origin frame/fetch inspection. Test local pages or CORS-enabled Worker URLs for deep scanning.");
+      });
     }
   }
 
   frame.onload = function() {
+    if (frame.src === "about:blank") return;
     triggerFlash();
     try {
       var href = frame.contentWindow.location.pathname.split("/").pop() || "index.html";
@@ -189,6 +223,7 @@
   });
 
   applyDevice();
+  loadPage();
 </script>
 </body>
 </html>
