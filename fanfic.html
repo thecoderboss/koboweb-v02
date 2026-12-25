@@ -5,6 +5,73 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Koboweb // Co-Op Fanfic Studio</title>
   <link rel="stylesheet" href="style.css">
+  <style>
+  /* 1. Prevent Kobo WebKit font inflation & horizontal blowout */
+  html, body {
+    max-width: 100%;
+    overflow-x: hidden;
+    -webkit-text-size-adjust: 100%;
+    margin: 0;
+    padding: 0;
+  }
+
+  /* 2. Force border-box on everything so padding/borders never push width > 100% */
+  *, *::before, *::after {
+    box-sizing: border-box;
+  }
+
+  .cabinet-frame, .fic-box {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: hidden;
+  }
+
+  /* 3. Fix inputs and textareas overflowing right border on Kobo */
+  .terminal-input,
+  input[type="text"],
+  textarea {
+    display: block;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0;
+    margin-left: 0;
+    margin-right: 0;
+    font-family: monospace;
+    font-size: 14px; /* Prevents Kobo auto-zoom on focus */
+    border-radius: 0;
+    -webkit-appearance: none;
+  }
+
+  /* 4. Wrap long button labels & links cleanly on narrow screen */
+  .btn-dark,
+  .btn-light,
+  .fic-box a {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    white-space: normal !important;
+    word-wrap: break-word;
+    text-align: center;
+    line-height: 1.3;
+  }
+
+  /* 5. Wrap long paragraphs, URLs, and comments inside the story feed */
+  .story-feed,
+  .turn-item,
+  .cmt-row {
+    max-width: 100%;
+    overflow-wrap: break-word;
+    word-wrap: break-word;
+    word-break: break-word;
+  }
+
+  /* 6. Avoid trapped inner-scrollboxes on E-Ink (let the page scroll naturally) */
+  .story-feed {
+    height: auto !important;
+    max-height: none !important;
+    overflow-y: visible !important;
+  }
+  </style>
 </head>
 <body>
 
